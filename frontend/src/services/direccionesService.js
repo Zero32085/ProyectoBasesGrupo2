@@ -59,14 +59,11 @@ export async function guardarDireccionCliente(idPersona, payloadDireccion) {
         Id_Ciudad: Number(payloadDireccion.Id_Ciudad ?? 1),
         colonia: payloadDireccion.colonia?.trim(),
         referencia: payloadDireccion.referencia?.trim(),
+        estado : payloadDireccion.estado?.trim(),
     };
 
     if (payloadDireccion.calle && payloadDireccion.calle.trim()) {
         body.calle = payloadDireccion.calle.trim();
-    }
-
-    if (payloadDireccion.nombre_destinatario && payloadDireccion.nombre_destinatario.trim()) {
-        body.nombre_destinatario = payloadDireccion.nombre_destinatario.trim();
     }
 
     const respuesta = await fetch(`${API_URL}/clientes/direccion?${params.toString()}`, {

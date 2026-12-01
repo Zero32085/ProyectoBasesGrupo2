@@ -593,7 +593,7 @@ class LoteVencimientoCreate(BaseModel):
     #    return self
 
 class LoteVencimientoOut(OutBase):
-    Id_lote_vencimiento: int
+    Id_LoteVencimiento: int
     Id_DetalleCompra: int
     lote_codigo: str
     fecha_fabricacion: date
@@ -602,7 +602,7 @@ class LoteVencimientoOut(OutBase):
 class InventarioCreate(BaseModel):
     Id_Producto: int
     Id_Sucursal: int
-    Id_lote_vencimiento: int
+    Id_LoteVencimiento: int
     stock_actual: Dinero
 
 class InventarioUpdate(BaseModel):
@@ -612,7 +612,7 @@ class InventarioOut(OutBase):
     Id_Inventario: int
     Id_Producto: int
     Id_Sucursal: int
-    Id_lote_vencimiento: int
+    Id_LoteVencimiento: int
     stock_actual: Decimal
 
 class AutorizacionesSARCreate(BaseModel):

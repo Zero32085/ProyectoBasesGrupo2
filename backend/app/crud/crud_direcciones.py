@@ -1,7 +1,6 @@
 from sqlalchemy.orm import Session, joinedload
 from fastapi import HTTPException, status
 from app.models.models import Ciudad, Cliente, Direccion
-from app.schemas.schema_direcciones import DireccionCreate
 from app.models.models import Direccion, Ciudad, Departamento, Proveedor, Sucursal
 from app.schemas.schemas import DireccionCreate, DireccionUpdate
 

@@ -72,7 +72,6 @@ from app.schemas.schemas import (
     CompraDetalleRespuestaOut,
     ProductoOfertaOut
 )
-from app.schemas.schema_direcciones import DireccionCreate, DireccionOut
 
 app = FastAPI()
 
@@ -637,6 +636,8 @@ def ver_detalle_compra(id_compra: int, db: Session = Depends(get_db)):
 @app.delete("/compras/{id_compra}")
 def borrar_compra(id_compra: int, db: Session = Depends(get_db)):
     return crud_compras.eliminar_compra(db, id_compra)
+
+
 # Direcciones de clientes
 @app.post("/clientes/direccion", status_code=status.HTTP_200_OK)
 def guardar_direccion_cliente(
