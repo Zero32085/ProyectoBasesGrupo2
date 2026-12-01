@@ -3,6 +3,7 @@ export default function PanelEmpleado({
   sesionCaja,
   onAperturarCaja,
   onArqueoCierre,
+  onPuntoVenta,
   onCerrarSesion,
 }) {
   return (
@@ -23,6 +24,7 @@ export default function PanelEmpleado({
           <h2>Caja abierta</h2>
           <p>Número de caja: {sesionCaja.numero_caja}</p>
           <p>Ya tienes una sesión de caja activa.</p>
+          <button type="button" onClick={onPuntoVenta}>Punto de Venta</button>
           <button type="button" onClick={onArqueoCierre}>Arqueo y cierre de caja</button>
         </div>
       )}
