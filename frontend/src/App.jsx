@@ -5,6 +5,7 @@ import PanelAdmin from "./pages/PanelAdmin";
 import AperturaCaja from "./pages/AperturaCaja";
 import ArqueoCierre from "./pages/ArqueoCierre";
 import PanelEmpleado from "./pages/PanelEmpleado";
+import PuntoVenta from "./pages/PuntoVenta";
 
 import BotonLogin from "./components/BotonLogin";
 
@@ -15,6 +16,7 @@ export default function App() {
   const [sesionCaja, setSesionCaja] = useState(null);
   const [mostrandoApertura, setMostrandoApertura] = useState(false);
   const [mostrandoArqueo, setMostrandoArqueo] = useState(false);
+  const [mostrarPOS, setMostrandoPOS] = useState(false);
   
 
   const manejarLoginExitoso = (datosUsuario) =>{
@@ -35,6 +37,7 @@ export default function App() {
     setUsuarioActivo(null);
     setSesionCaja(null);
     setMostrandoApertura(false);
+    setMostrandoPOS(false);
     setVista("tienda");
   };
 
@@ -59,8 +62,8 @@ if (!usuarioActivo || usuarioActivo.rol === "cliente") {
     );
   }
 
-  if (!sesionCaja) {
-    return (
+if (!sesionCaja) {
+  return (
       <AperturaCaja
         usuario={usuarioActivo}
         onCajaAbierta={setSesionCaja}
@@ -96,11 +99,22 @@ if (!usuarioActivo || usuarioActivo.rol === "cliente") {
     );
   }
 
+  if (mostrarPOS) {
+    return(
+      <PuntoVenta
+        usuario={usuarioActivo}
+        sesionCaja={sesionCaja}
+        onVolver={() => setMostrandoPOS(false)}
+      />
+    );
+  }
+
   return (
       <PanelEmpleado
         usuario={usuarioActivo}
         sesionCaja={sesionCaja}
         onArqueoCierre={() => setMostrandoArqueo(true)}
+        onPuntoVenta={() => setMostrandoPOS(true)}
         onCerrarSesion={cerrarSesion}
       />
     );

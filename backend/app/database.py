@@ -2,7 +2,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 
-URL_CONNECTION = 'postgresql+psycopg2://postgres:12345@localhost/DBProyectoSuper'
+URL_CONNECTION = 'postgresql+psycopg2://postgres:1234@localhost/DBProyectoSuper'
 
 engine = create_engine(URL_CONNECTION)
 

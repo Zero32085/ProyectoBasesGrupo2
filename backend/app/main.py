@@ -2,11 +2,21 @@ from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from sqlalchemy import text
-
-
 from app.crud import crud, crud_categorias, crud_ofertas, crud_productos, crud_marcas, crud_inventarios, crud_producto_oferta, crud_proveedores, crud_paises, crud_departamentos, crud_ciudades, crud_direcciones, crud_sucursales, crud_compras
 from app.database import SessionLocal, engine
 from app.routers import caja  
+from app.crud import( 
+    crud,
+    crud_categorias,
+    crud_ofertas, 
+    crud_productos, 
+    crud_marcas, 
+    crud_inventarios, 
+    crud_producto_oferta,
+    crud_direcciones
+    )
+from app.database import SessionLocal, engine
+from app.routers import caja, facturas  
 from app.models.models import Base
 from app.schemas.schemas import (
     AuthResponse,
@@ -59,9 +69,10 @@ from app.schemas.schemas import (
     DetalleCompraCreate,
     DetalleCompraUpdate,
     DetalleCompraOut,
-    CompraDetalleRespuestaOut
-
+    CompraDetalleRespuestaOut,
+    ProductoOfertaOut
 )
+from app.schemas.schema_direcciones import DireccionCreate, DireccionOut
 
 app = FastAPI()
 
@@ -74,6 +85,7 @@ app.add_middleware(
 )
 
 app.include_router(caja.router)
+app.include_router(facturas.router)
 
 def get_db():
     db = SessionLocal()
@@ -625,3 +637,41 @@ def ver_detalle_compra(id_compra: int, db: Session = Depends(get_db)):
 @app.delete("/compras/{id_compra}")
 def borrar_compra(id_compra: int, db: Session = Depends(get_db)):
     return crud_compras.eliminar_compra(db, id_compra)
+# Direcciones de clientes
+@app.post("/clientes/direccion", status_code=status.HTTP_200_OK)
+def guardar_direccion_cliente(
+    id_persona: int,
+    data: DireccionCreate,
+    db: Session = Depends(get_db),
+):
+    if not id_persona:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Debes iniciar sesión para guardar una dirección de envío",
+        )
+
+    try:
+        resultado = crud_direcciones.asignar_direccion_cliente(
+            db=db,
+            id_persona=id_persona,
+            data=data,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        )
+
+    if not resultado:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No se encontró un cliente asociado al usuario",
+        )
+
+    dir_obj = resultado["direccion"]
+    return {
+        "Id_Cliente": resultado["Id_Cliente"],
+        "Id_Persona": resultado["Id_Persona"],
+        "Id_Direccion": resultado["Id_Direccion"],
+        "direccion": DireccionOut.model_validate(dir_obj),
+    }

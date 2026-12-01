@@ -33,6 +33,7 @@ class CajaDisponible(_OutBase):
 class SesionCajaOut(BaseModel):
     Id_Sesion: int
     Id_Caja: int
+    Id_Sucursal: int
     numero_caja: str | None = None
     Id_Empleado: int
     fecha_apertura: datetime

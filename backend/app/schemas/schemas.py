@@ -577,6 +577,9 @@ class CompraOut(OutBase):
     total: Decimal
     estado: int
 
+class CompraDetalleOut(CompraOut):
+    detalles: list[DetalleCompraOut] = []
+
 class LoteVencimientoCreate(BaseModel):
     Id_DetalleCompra: int
     lote_codigo: str = Field(min_length=1, max_length=50)

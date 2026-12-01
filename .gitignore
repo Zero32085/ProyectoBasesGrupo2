@@ -18,3 +18,4 @@ frontend/dist/
 # Entorno virtual de Python
 venv/
 .venv/
+.DS_Store

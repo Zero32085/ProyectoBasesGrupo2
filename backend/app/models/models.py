@@ -420,9 +420,9 @@ class PagoFactura(Base):
     Id_Pago = Column("id_pago", Integer, primary_key=True, nullable=False)
     Id_Factura = Column("id_factura", Integer, ForeignKey("facturas.id_factura"), nullable=False)
     Id_Metodo_Pago = Column("id_metodo_pago", Integer, ForeignKey("metodos_pagos.id_metodo_pago"), nullable=False)
-    Id_Tarjeta = Column("id_tarjeta", Integer, ForeignKey("tarjetas.id_tarjeta"), nullable=False)
+    Id_Tarjeta = Column("id_tarjeta", Integer, ForeignKey("tarjetas.id_tarjeta"), nullable=True)
     monto_pagado = Column(Numeric(8, 2), nullable=False)
-    referencia_transaccion = Column(String(100), nullable=False)
+    referencia_transaccion = Column(String(100), nullable=True)
     fecha_pago = Column(DateTime, nullable=False, default=func.now(), server_default=func.now())
 
 
