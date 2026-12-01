@@ -2,8 +2,9 @@ from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from sqlalchemy import text
-
-
+from app.crud import crud, crud_categorias, crud_ofertas, crud_productos, crud_marcas, crud_inventarios, crud_producto_oferta, crud_proveedores, crud_paises, crud_departamentos, crud_ciudades, crud_direcciones, crud_sucursales, crud_compras
+from app.database import SessionLocal, engine
+from app.routers import caja  
 from app.crud import( 
     crud,
     crud_categorias,
@@ -39,9 +40,38 @@ from app.schemas.schemas import (
     InventarioOut,
     ProductoOfertaCreate,
     ProductoOfertaUpdate,
+    ProductoOfertaOut,
+
+    PaisCreate,
+    PaisUpdate,
+    PaisOut, 
+    DepartamentoOut, 
+    DepartamentoCreate,
+    DepartamentoUpdate,
+    CiudadCreate,
+    CiudadUpdate,
+    CiudadOut, 
+    DireccionCreate,
+    DireccionUpdate,
+    DireccionOut,
+    SucursalCreate,
+    SucursalUpdate,
+    SucursalOut,
+    ProveedorCreate,
+    ProveedorListadoOut,
+    ProveedorUpdate,
+    TelefonoProveedorOut,
+    ProveedorOut,
+
+    CompraCreate,
+    CompraUpdate,
+    CompraOut,
+    DetalleCompraCreate,
+    DetalleCompraUpdate,
+    DetalleCompraOut,
+    CompraDetalleRespuestaOut,
     ProductoOfertaOut
 )
-from app.schemas.schema_direcciones import DireccionCreate, DireccionOut
 
 app = FastAPI()
 
@@ -93,7 +123,7 @@ def registro_cliente(data: RegistroClientesData, db: Session = Depends(get_db)):
     if not persona:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="El correo ya está registrado",
+            detail="El correo ya esta registrado",
         )
     return AuthResponse(
         Id_Persona=persona.Id_Persona,
@@ -474,6 +504,139 @@ def actualizar_producto_oferta(id: int, data: ProductoOfertaUpdate, db: Session 
         Id_Productos=producto_oferta.Id_Productos,
         Id_Oferta=producto_oferta.Id_Oferta
     )
+
+
+# Paises
+@app.post("/ubicaciones/paises/registro", response_model=PaisOut, status_code=status.HTTP_201_CREATED)
+def registrar_pais(data: PaisCreate, db: Session = Depends(get_db)):
+    return crud_paises.registrar_pais(db, data)
+
+@app.get("/ubicaciones/paises", response_model=list[PaisOut])
+def obtener_paises(solo_activos: bool = False, db: Session = Depends(get_db)):
+    return crud_paises.obtener_paises(db, solo_activos=solo_activos)
+
+@app.put("/ubicaciones/paises/{id_pais}", response_model=PaisOut)
+def actualizar_pais(id_pais: int, data: PaisUpdate, db: Session = Depends(get_db)):
+    return crud_paises.actualizar_pais(db, id_pais=id_pais, data=data)
+
+@app.delete("/ubicaciones/paises/{id_pais}", status_code=status.HTTP_200_OK)
+def eliminar_pais(id_pais: int, db: Session = Depends(get_db)):
+    return crud_paises.eliminar_pais(db, id_pais=id_pais)
+
+# Departamentos
+@app.post("/ubicaciones/departamentos/registro", response_model=DepartamentoOut, status_code=status.HTTP_201_CREATED)
+def registrar_departamento(data: DepartamentoCreate, db: Session = Depends(get_db)):
+    return crud_departamentos.registrar_departamento(db, data)
+
+
+@app.get("/ubicaciones/departamentos", response_model=list[DepartamentoOut])
+def obtener_departamentos(solo_activos: bool = False, db: Session = Depends(get_db)):
+    return crud_departamentos.obtener_departamentos(db, solo_activos=solo_activos)
+
+
+@app.put("/ubicaciones/departamentos/{id_departamento}", response_model=DepartamentoOut)
+def actualizar_departamento(id_departamento: int, data: DepartamentoUpdate, db: Session = Depends(get_db)):
+    return crud_departamentos.actualizar_departamento(db, id_departamento=id_departamento, data=data)
+
+
+@app.delete("/ubicaciones/departamentos/{id_departamento}", status_code=status.HTTP_200_OK)
+def eliminar_departamento(id_departamento: int, db: Session = Depends(get_db)):
+    return crud_departamentos.eliminar_departamento(db, id_departamento=id_departamento)
+
+# Ciudades
+@app.post("/ubicaciones/ciudades/registro", response_model=CiudadOut, status_code=status.HTTP_201_CREATED)
+def registrar_ciudad(data: CiudadCreate, db: Session = Depends(get_db)):
+    return crud_ciudades.registrar_ciudad(db, data)
+
+
+@app.get("/ubicaciones/ciudades", response_model=list[CiudadOut])
+def listar_ciudades(solo_activos: bool = False, db: Session = Depends(get_db)):
+    return crud_ciudades.obtener_ciudades(db, solo_activos=solo_activos)
+
+
+@app.put("/ubicaciones/ciudades/{id_ciudad}", response_model=CiudadOut)
+def actualizar_ciudad(id_ciudad: int, data: CiudadUpdate, db: Session = Depends(get_db)):
+    return crud_ciudades.actualizar_ciudad(db, id_ciudad=id_ciudad, data=data)
+
+
+@app.delete("/ubicaciones/ciudades/{id_ciudad}", status_code=status.HTTP_200_OK)
+def eliminar_ciudad(id_ciudad: int, db: Session = Depends(get_db)):
+    return crud_ciudades.eliminar_ciudad(db, id_ciudad=id_ciudad)
+
+# Direcciones
+@app.post("/ubicaciones/direcciones/registro", response_model=DireccionOut, status_code=status.HTTP_201_CREATED)
+def registrar_direccion(data: DireccionCreate, db: Session = Depends(get_db)):
+    return crud_direcciones.registrar_direccion(db, data)
+
+
+@app.get("/ubicaciones/direcciones", response_model=list[DireccionOut])
+def listar_direcciones(db: Session = Depends(get_db)):
+    return crud_direcciones.obtener_direcciones(db)
+
+@app.put("/ubicaciones/direcciones/{id_direccion}", response_model=DireccionOut)
+def actualizar_direccion(id_direccion: int, data: DireccionUpdate, db: Session = Depends(get_db)):
+    return crud_direcciones.actualizar_direccion(db, id_direccion=id_direccion, data=data)
+
+@app.delete("/ubicaciones/direcciones/{id_direccion}", status_code=status.HTTP_200_OK)
+def eliminar_direccion(id_direccion: int, db: Session = Depends(get_db)):
+    return crud_direcciones.eliminar_direccion(db, id_direccion=id_direccion)
+
+# Sucursales
+@app.post("/sucursales/registro", response_model=SucursalOut, status_code=status.HTTP_201_CREATED)
+def registrar_sucursal(data: SucursalCreate, db: Session = Depends(get_db)):
+    return crud_sucursales.registrar_sucursal(db, data)
+
+
+@app.get("/sucursales", response_model=list[SucursalOut])
+def listar_sucursales(solo_activos: bool = False, db: Session = Depends(get_db)):
+    return crud_sucursales.obtener_sucursales(db, solo_activos=solo_activos)
+
+
+@app.put("/sucursales/{id_sucursal}", response_model=SucursalOut)
+def actualizar_sucursal(id_sucursal: int, data: SucursalUpdate, db: Session = Depends(get_db)):
+    return crud_sucursales.actualizar_sucursal(db, id_sucursal=id_sucursal, data=data)
+
+
+@app.delete("/sucursales/{id_sucursal}", status_code=status.HTTP_200_OK)
+def eliminar_sucursal(id_sucursal: int, db: Session = Depends(get_db)):
+    return crud_sucursales.eliminar_sucursal(db, id_sucursal=id_sucursal)
+
+
+#Proveedores
+@app.post("/proveedores/registro", response_model=ProveedorOut, status_code=status.HTTP_201_CREATED)
+def registrar_proveedor(data: ProveedorCreate, db: Session = Depends(get_db)):
+    return crud_proveedores.registrar_proveedor(db, data)
+
+@app.get("/proveedores", response_model=list[ProveedorListadoOut])
+def listar_proveedores(db: Session = Depends(get_db)):
+    return crud_proveedores.obtener_proveedores(db)
+
+@app.put("/proveedores/{id_proveedor}", response_model=ProveedorOut)
+def actualizar_proveedor(id_proveedor: int, data: ProveedorUpdate, db: Session = Depends(get_db)):
+    return crud_proveedores.actualizar_proveedor(db, id_proveedor=id_proveedor, data=data)
+
+@app.delete("/proveedores/{id_proveedor}", status_code=status.HTTP_200_OK)
+def eliminar_proveedor(id_proveedor: int, db: Session = Depends(get_db)):
+    return crud_proveedores.eliminar_proveedor(db, id_proveedor=id_proveedor)
+
+
+#Compras
+@app.get("/compras", response_model=list[CompraOut])
+def listar_compras(db: Session = Depends(get_db)):
+    return crud_compras.obtener_compras(db)
+
+@app.post("/compras", response_model=CompraOut, status_code=status.HTTP_201_CREATED)
+def registrar_compra(datos: CompraCreate, db: Session = Depends(get_db)):
+    return crud_compras.crear_compra(db, datos)
+
+@app.get("/compras/{id_compra}/detalle", response_model=CompraDetalleRespuestaOut)
+def ver_detalle_compra(id_compra: int, db: Session = Depends(get_db)):
+    return crud_compras.obtener_compra_con_detalles(db, id_compra)
+
+@app.delete("/compras/{id_compra}")
+def borrar_compra(id_compra: int, db: Session = Depends(get_db)):
+    return crud_compras.eliminar_compra(db, id_compra)
+
 
 # Direcciones de clientes
 @app.post("/clientes/direccion", status_code=status.HTTP_200_OK)

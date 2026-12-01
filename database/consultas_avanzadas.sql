@@ -39,6 +39,7 @@ INNER JOIN Productos p
 INNER JOIN Sucursales s
     ON i.Id_Sucursal = s.Id_Sucursal;
 
+
 -- MÓDULO 1
 
 ALTER TABLE Sesiones_Cajas DROP CONSTRAINT IF EXISTS sesiones_cajas_diferencia_check;
@@ -73,3 +74,6 @@ LEFT JOIN Facturas f ON f.Id_Empleado = s.Id_Empleado
 LEFT JOIN Pagos_Facturas pf ON pf.Id_Factura = f.Id_Factura
 LEFT JOIN Metodos_Pagos mp  ON mp.Id_Metodo_Pago = pf.Id_Metodo_Pago
 GROUP BY s.Id_Sesion, c.Id_Caja, e.Id_Empleado, p.Id_Persona, t.Id_TurnoEmpleado;
+
+
+ALTER TABLE direcciones ADD estado INT NOT NULL DEFAULT 1
