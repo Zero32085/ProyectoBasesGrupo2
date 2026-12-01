@@ -15,7 +15,7 @@ from app.crud import(
     crud_direcciones
     )
 from app.database import SessionLocal, engine
-from app.routers import caja  
+from app.routers import caja, facturas  
 from app.models.models import Base
 from app.schemas.schemas import (
     AuthResponse,
@@ -54,6 +54,7 @@ app.add_middleware(
 )
 
 app.include_router(caja.router)
+app.include_router(facturas.router)
 
 def get_db():
     db = SessionLocal()
