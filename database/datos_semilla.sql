@@ -1,3 +1,4 @@
+-- Active: 1794772925326@@127.0.0.1@5432@ProyectoSuper
 INSERT INTO Personas 
 (   dni,
     primer_nombre,
@@ -55,6 +56,8 @@ INSERT INTO Paises(
 ('Italia','IT','Euro'),
 ('Japon','JP','Yen japones')
 
+
+
 INSERT INTO Departamentos (
     Id_Pais,
     nombre
@@ -76,6 +79,8 @@ INSERT INTO Departamentos (
 (1,'Santa Barbara'),
 (1,'Colon'),
 (1,'Islas de la Bahia')
+
+select * from Ciudades
 
 INSERT INTO Ciudades(
     Id_Departamento,
@@ -757,3 +762,39 @@ INSERT INTO Pedido_A_Domicilio (
 (18, 18, 'Óscar Flores', 45.00, '2026-11-09 15:25:00', '2026-11-09 16:00:00', 18, 2),
 (19, 19, 'Natalia García', 50.00, '2026-11-10 12:00:00', '2026-11-10 12:35:00', 19, 2),
 (20, 20, 'Roberto Paz', 55.00, '2026-11-10 19:35:00', NULL, 20, 1);
+
+INSERT INTO Productos_Ofertas (Id_Productos, Id_Oferta)
+VALUES
+    (1, 1),
+    (2, 1),
+    (3, 2),
+    (4, 2),
+    (5, 3),
+    (6, 3),
+    (7, 4),
+    (8, 4),
+    (9, 5),
+    (10, 5),
+    (11, 6),
+    (12, 6),
+    (13, 7),
+    (14, 7),
+    (15, 8),
+    (16, 8),
+    (17, 9),
+    (18, 9),
+    (19, 10),
+    (20, 10);
+
+--datos default
+INSERT INTO Paises(nombre,codigo_iso,moneda)
+VALUES ('Sin determinar','-','-');
+
+INSERT INTO Departamentos(Id_Pais,nombre)
+VALUES (21,'Sin determinar');
+
+INSERT INTO Ciudades(Id_Departamento,nombre)
+VALUES (19,'Sin determinar');
+
+INSERT INTO Direcciones (Id_Ciudad, colonia, calle, referencia)
+VALUES (21, 'Sin dirección', NULL, 'Sin dirección registrada');
