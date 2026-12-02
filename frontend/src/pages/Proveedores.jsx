@@ -29,7 +29,6 @@ export default function Proveedor() {
   const [calleProveedor, setCalleProveedor] = useState("");
   const [referenciasProveedor, setReferenciasProveedor] = useState("");
 
-  // Leer y buscar
   const [proveedores, setProveedores] = useState([]);
   const [busqueda, setBusqueda] = useState("");
   const [mostrarFormulario, setMostrarFormulario] = useState(false);
@@ -42,7 +41,6 @@ export default function Proveedor() {
   const [errorMsg, setErrorMsg] = useState("");
   const [enviando, setEnviando] = useState(false);
 
-  // Listar Proveedores
   async function cargarProveedores(esActivo = () => true) {
     try {
       if (esActivo()) {
@@ -108,7 +106,6 @@ export default function Proveedor() {
     setTelefonos(actualizados);
   };
 
-  // Limpiar campos
   function limpiarCamposProveedores() {
     setEditandoId(null);
     setNombreProveedor("");
@@ -151,7 +148,6 @@ export default function Proveedor() {
     (dir) => String(dir.Id_Ciudad) === String(ciudadProveedor)
   );
 
-  // Formatear direccion
   function formatearColoniaCalleReferencia(direccion) {
     if (!direccion) return "-";
 
@@ -233,7 +229,6 @@ export default function Proveedor() {
     }
   };
 
-  // Edicion
   async function iniciarEdicion(prov) {
     setMensaje("");
     setErrorMsg("");
@@ -285,7 +280,6 @@ export default function Proveedor() {
     }
   }
 
-  // Eliminar
   async function EliminarProveedor(prov) {
     const confirmado = window.confirm(
       `¿Seguro que deseas eliminar permanentemente a "${prov.nombre_o_razonSocial}" (RTN: ${prov.rtn})? Esta accion no se puede deshacer.`
@@ -347,221 +341,251 @@ export default function Proveedor() {
         + Nuevo proveedor
       </button>
 
+      {mensaje && <p>{mensaje}</p>}
+      {errorMsg && !mostrarFormulario && <p className="admin-error">{errorMsg}</p>}
+
       {mostrarFormulario && (
-        <form className="admin-formulario" onSubmit={guardarProveedor}>
-          <h3>
-            {cargandoEdicion
-              ? "Cargando proveedor..."
-              : editandoId !== null
-              ? "Editar proveedor"
-              : "Nuevo proveedor"}
-          </h3>
+        <div
+          onClick={cancelarFormulario}
+          style={{
+            position: "fixed",
+            inset: 0,
+            backgroundColor: "rgba(0, 0, 0, 0.5)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 1000,
+            padding: "16px",
+            overflowY: "auto",
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              backgroundColor: "#fff",
+              borderRadius: "8px",
+              padding: "24px",
+              width: "100%",
+              maxWidth: "900px",
+              maxHeight: "90vh",
+              overflowY: "auto",
+            }}
+          >
+            <form className="admin-formulario" onSubmit={guardarProveedor}>
+              <h3>
+                {cargandoEdicion
+                  ? "Cargando proveedor..."
+                  : editandoId !== null
+                  ? "Editar proveedor"
+                  : "Nuevo proveedor"}
+              </h3>
 
-          <label htmlFor="n_rs-prov">* Nombre Completo o Razon Social</label>
-          <input
-            id="n_rs-prov"
-            type="text"
-            value={nombreProveedor}
-            onChange={(e) => setNombreProveedor(e.target.value)}
-            placeholder="Nombre del proveedor"
-            required
-          />
-
-          <label htmlFor="rtn-prov">* RTN</label>
-          <input
-            id="rtn-prov"
-            type="text"
-            value={rtnProveedor}
-            onChange={(e) => setRtnProveedor(e.target.value)}
-            placeholder="RTN del proveedor"
-            required
-          />
-
-          <label htmlFor="n_contacto-prov">* Nombre de Contacto</label>
-          <input
-            id="n_contacto-prov"
-            type="text"
-            value={nombreContacto}
-            onChange={(e) => setNombreContacto(e.target.value)}
-            placeholder="Nombre del contacto"
-            required
-          />
-
-          <label htmlFor="correo-prov">Correo Electronico</label>
-          <input
-            id="correo-prov"
-            type="email"
-            value={correoElectronico}
-            onChange={(e) => setCorreoElectronico(e.target.value)}
-            placeholder="Proveedor@correo.com"
-          />
-
-          {telefonos.map((telefono, index) => (
-            <div
-              key={index}
-              style={{ display: "flex", flexDirection: "column", gap: "6px" }}
-            >
-              <label htmlFor={`telefono-prov-${index}`}>
-                {index === 0 ? "* Telefono" : `Telefono adicional ${index}`}
-              </label>
+              <label htmlFor="n_rs-prov">* Nombre Completo o Razon Social</label>
               <input
-                id={`telefono-prov-${index}`}
+                id="n_rs-prov"
                 type="text"
-                value={telefono}
-                onChange={(e) => TelefonoRegistro(index, e.target.value)}
-                placeholder={
-                  index === 0
-                    ? "Telefono del proveedor"
-                    : "Otro telefono (opcional)"
-                }
-                required={index === 0}
+                value={nombreProveedor}
+                onChange={(e) => setNombreProveedor(e.target.value)}
+                placeholder="Nombre del proveedor"
+                required
               />
-            </div>
-          ))}
 
-          <label htmlFor="pais-prov">* Pais</label>
-          <select
-            id="pais-prov"
-            value={paisProveedor}
-            onChange={(e) => {
-              setPaisProveedor(e.target.value);
-              setDepartamentoProveedor("");
-              setCiudadProveedor("");
-              setColoniaProveedor("");
-            }}
-            required
-          >
-            <option value="">Seleccione un pais</option>
-            {paisesActivos.map((p) => (
-              <option key={p.Id_Pais} value={p.Id_Pais}>
-                {p.nombre_pais ?? p.nombre}
-              </option>
-            ))}
-          </select>
+              <label htmlFor="rtn-prov">* RTN</label>
+              <input
+                id="rtn-prov"
+                type="text"
+                value={rtnProveedor}
+                onChange={(e) => setRtnProveedor(e.target.value)}
+                placeholder="RTN del proveedor"
+                required
+              />
 
-          <label htmlFor="depto-prov">* Departamento, Estado o Provincia</label>
-          <select
-            id="depto-prov"
-            value={departamentoProveedor}
-            onChange={(e) => {
-              setDepartamentoProveedor(e.target.value);
-              setCiudadProveedor("");
-              setColoniaProveedor("");
-            }}
-            disabled={!paisProveedor}
-            required
-          >
-            <option value="">
-              {paisProveedor
-                ? "Seleccione un departamento"
-                : "Primero seleccione un pais"}
-            </option>
-            {departamentosFiltrados.map((d) => (
-              <option key={d.Id_Departamento} value={d.Id_Departamento}>
-                {d.nombre_departamento ?? d.nombre}
-              </option>
-            ))}
-          </select>
+              <label htmlFor="n_contacto-prov">* Nombre de Contacto</label>
+              <input
+                id="n_contacto-prov"
+                type="text"
+                value={nombreContacto}
+                onChange={(e) => setNombreContacto(e.target.value)}
+                placeholder="Nombre del contacto"
+                required
+              />
 
-          <label htmlFor="ciudad-prov">* Ciudad</label>
-          <select
-            id="ciudad-prov"
-            value={ciudadProveedor}
-            onChange={(e) => {
-              setCiudadProveedor(e.target.value);
-              setColoniaProveedor("");
-            }}
-            disabled={!departamentoProveedor}
-            required
-          >
-            <option value="">
-              {departamentoProveedor
-                ? "Seleccione una ciudad"
-                : "Primero seleccione un departamento"}
-            </option>
-            {ciudadesFiltradas.map((c) => (
-              <option key={c.Id_Ciudad} value={c.Id_Ciudad}>
-                {c.nombre_ciudad ?? c.nombre}
-              </option>
-            ))}
-          </select>
+              <label htmlFor="correo-prov">Correo Electronico</label>
+              <input
+                id="correo-prov"
+                type="email"
+                value={correoElectronico}
+                onChange={(e) => setCorreoElectronico(e.target.value)}
+                placeholder="Proveedor@correo.com"
+              />
 
-          <label htmlFor="colonia-prov">* Colonia / Direccion</label>
-          <select
-            id="colonia-prov"
-            value={coloniaProveedor}
-            onChange={(e) => {
-              setColoniaProveedor(e.target.value);
-            }}
-            disabled={!ciudadProveedor}
-            required
-          >
-            <option value="">
-              {ciudadProveedor
-                ? "Seleccione una colonia"
-                : "Primero seleccione una ciudad"}
-            </option>
-            {direccionesFiltradasSelect.map((col) => (
-              <option key={col.Id_Direccion} value={col.Id_Direccion}>
-                {col.colonia}
-              </option>
-            ))}
-          </select>
+              {telefonos.map((telefono, index) => (
+                <div
+                  key={index}
+                  style={{ display: "flex", flexDirection: "column", gap: "6px" }}
+                >
+                  <label htmlFor={`telefono-prov-${index}`}>
+                    {index === 0 ? "* Telefono" : `Telefono adicional ${index}`}
+                  </label>
+                  <input
+                    id={`telefono-prov-${index}`}
+                    type="text"
+                    value={telefono}
+                    onChange={(e) => TelefonoRegistro(index, e.target.value)}
+                    placeholder={
+                      index === 0
+                        ? "Telefono del proveedor"
+                        : "Otro telefono (opcional)"
+                    }
+                    required={index === 0}
+                  />
+                </div>
+              ))}
 
-          <label htmlFor="calle-prov">Calle</label>
-          <input
-            id="calle-prov"
-            type="text"
-            value={calleProveedor}
-            onChange={(e) => setCalleProveedor(e.target.value)}
-            placeholder="Calle o avenida (opcional)"
-          />
+              <label htmlFor="pais-prov">* Pais</label>
+              <select
+                id="pais-prov"
+                value={paisProveedor}
+                onChange={(e) => {
+                  setPaisProveedor(e.target.value);
+                  setDepartamentoProveedor("");
+                  setCiudadProveedor("");
+                  setColoniaProveedor("");
+                }}
+                required
+              >
+                <option value="">Seleccione un pais</option>
+                {paisesActivos.map((p) => (
+                  <option key={p.Id_Pais} value={p.Id_Pais}>
+                    {p.nombre_pais ?? p.nombre}
+                  </option>
+                ))}
+              </select>
 
-          <label htmlFor="ref-prov">* Referencia</label>
-          <input
-            id="ref-prov"
-            type="text"
-            value={referenciasProveedor}
-            onChange={(e) => setReferenciasProveedor(e.target.value)}
-            placeholder="Ej: Frente a plaza comercial"
-            required
-          />
+              <label htmlFor="depto-prov">* Departamento, Estado o Provincia</label>
+              <select
+                id="depto-prov"
+                value={departamentoProveedor}
+                onChange={(e) => {
+                  setDepartamentoProveedor(e.target.value);
+                  setCiudadProveedor("");
+                  setColoniaProveedor("");
+                }}
+                disabled={!paisProveedor}
+                required
+              >
+                <option value="">
+                  {paisProveedor
+                    ? "Seleccione un departamento"
+                    : "Primero seleccione un pais"}
+                </option>
+                {departamentosFiltrados.map((d) => (
+                  <option key={d.Id_Departamento} value={d.Id_Departamento}>
+                    {d.nombre_departamento ?? d.nombre}
+                  </option>
+                ))}
+              </select>
 
-          <label htmlFor="estado-proveedor">* Estado</label>
-          <select
-            id="estado-proveedor"
-            value={activoProveedor}
-            onChange={(e) => setActivoProveedor(Number(e.target.value))}
-          >
-            <option value={1}>Activo</option>
-            <option value={0}>Inactivo</option>
-          </select>
+              <label htmlFor="ciudad-prov">* Ciudad</label>
+              <select
+                id="ciudad-prov"
+                value={ciudadProveedor}
+                onChange={(e) => {
+                  setCiudadProveedor(e.target.value);
+                  setColoniaProveedor("");
+                }}
+                disabled={!departamentoProveedor}
+                required
+              >
+                <option value="">
+                  {departamentoProveedor
+                    ? "Seleccione una ciudad"
+                    : "Primero seleccione un departamento"}
+                </option>
+                {ciudadesFiltradas.map((c) => (
+                  <option key={c.Id_Ciudad} value={c.Id_Ciudad}>
+                    {c.nombre_ciudad ?? c.nombre}
+                  </option>
+                ))}
+              </select>
 
-          {mensaje && <p>{mensaje}</p>}
-          {errorMsg && <p className="admin-error">{errorMsg}</p>}
+              <label htmlFor="colonia-prov">* Colonia / Direccion</label>
+              <select
+                id="colonia-prov"
+                value={coloniaProveedor}
+                onChange={(e) => {
+                  setColoniaProveedor(e.target.value);
+                }}
+                disabled={!ciudadProveedor}
+                required
+              >
+                <option value="">
+                  {ciudadProveedor
+                    ? "Seleccione una colonia"
+                    : "Primero seleccione una ciudad"}
+                </option>
+                {direccionesFiltradasSelect.map((col) => (
+                  <option key={col.Id_Direccion} value={col.Id_Direccion}>
+                    {col.colonia}
+                  </option>
+                ))}
+              </select>
 
-          <div className="admin-formulario-botones">
-            <button
-              type="submit"
-              className="admin-btn-nuevo"
-              disabled={enviando || cargandoEdicion}
-            >
-              {enviando
-                ? "Guardando..."
-                : editandoId !== null
-                ? "Actualizar"
-                : "Guardar"}
-            </button>
+              <label htmlFor="calle-prov">Calle</label>
+              <input
+                id="calle-prov"
+                type="text"
+                value={calleProveedor}
+                onChange={(e) => setCalleProveedor(e.target.value)}
+                placeholder="Calle o avenida (opcional)"
+              />
 
-            <button
-              type="button"
-              className="admin-btn-cancelar"
-              onClick={cancelarFormulario}
-            >
-              Cancelar
-            </button>
+              <label htmlFor="ref-prov">* Referencia</label>
+              <input
+                id="ref-prov"
+                type="text"
+                value={referenciasProveedor}
+                onChange={(e) => setReferenciasProveedor(e.target.value)}
+                placeholder="Ej: Frente a plaza comercial"
+                required
+              />
+
+              <label htmlFor="estado-proveedor">* Estado</label>
+              <select
+                id="estado-proveedor"
+                value={activoProveedor}
+                onChange={(e) => setActivoProveedor(Number(e.target.value))}
+              >
+                <option value={1}>Activo</option>
+                <option value={0}>Inactivo</option>
+              </select>
+
+              {errorMsg && <p className="admin-error">{errorMsg}</p>}
+
+              <div className="admin-formulario-botones">
+                <button
+                  type="submit"
+                  className="admin-btn-nuevo"
+                  disabled={enviando || cargandoEdicion}
+                >
+                  {enviando
+                    ? "Guardando..."
+                    : editandoId !== null
+                    ? "Actualizar"
+                    : "Guardar"}
+                </button>
+
+                <button
+                  type="button"
+                  className="admin-btn-cancelar"
+                  onClick={cancelarFormulario}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
           </div>
-        </form>
+        </div>
       )}
 
       <div className="admin-tabla-contenedor">

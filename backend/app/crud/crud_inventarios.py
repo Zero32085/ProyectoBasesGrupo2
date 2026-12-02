@@ -1,3 +1,5 @@
+from fastapi import HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.models.models import Inventario
 from app.schemas.schemas import InventarioCreate, InventarioUpdate
@@ -45,3 +47,34 @@ def actualizar_inventarios(db: Session, id: int, data: InventarioUpdate) -> Inve
     db.refresh(inv)
 
     return inv
+
+def eliminar_inventario(db: Session, id_inventario: int) -> dict:
+    inventario = (
+        db.query(Inventario)
+        .filter(Inventario.Id_Inventario == id_inventario)
+        .first()
+    )
+    if not inventario:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Inventario no encontrado",
+        )
+
+    try:
+        db.delete(inventario)
+        db.commit()
+        return {"mensaje": "Inventario eliminado correctamente", "id_inventario": id_inventario}
+    except HTTPException:
+        raise
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No se puede eliminar el registro de inventario porque tiene movimientos asociados",
+        )
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error al eliminar el inventario: {str(e)}",
+        )

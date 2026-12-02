@@ -1,5 +1,40 @@
 const API_URL = "http://127.0.0.1:8000";
 
+function formatearDetail(detail) {
+    if (typeof detail === "string") {
+        return detail;
+    }
+
+    if (Array.isArray(detail) && detail.length > 0) {
+        const partes = detail
+            .map((err) => {
+                if (typeof err === "string") {
+                    return err;
+                }
+                const msg = (err?.msg || "").replace(/^Value error,\s*/i, "").trim();
+                if (!msg) {
+                    return null;
+                }
+                const ultimoCampo = Array.isArray(err?.loc)
+                    ? err.loc[err.loc.length - 1]
+                    : null;
+                const esCampoReal = ultimoCampo && ultimoCampo !== "body";
+                return esCampoReal ? `${ultimoCampo}: ${msg}` : msg;
+            })
+            .filter(Boolean);
+
+        return partes.length > 0
+            ? partes.join(" | ")
+            : "Ocurrió un error en la solicitud";
+    }
+
+    if (detail && typeof detail === "object") {
+        return detail.msg || detail.message || "Ocurrió un error en la solicitud";
+    }
+
+    return "Ocurrió un error en la solicitud";
+}
+
 async function peticion(ruta, metodo, body) {
     const opciones = {
         method: metodo,
@@ -13,18 +48,16 @@ async function peticion(ruta, metodo, body) {
     }
 
     const res = await fetch(`${API_URL}${ruta}`, opciones);
-    const data = await res.json();
+
+    let data = null;
+    try {
+        data = await res.json();
+    } catch {
+        data = null;
+    }
 
     if (!res.ok) {
-        let mensaje = "Ocurrio un error en la solicitud";
-        if (typeof data.detail === "string") {
-            mensaje = data.detail;
-        } else if (Array.isArray(data.detail) && data.detail.length > 0) {
-            mensaje = data.detail
-                .map((err) => err.msg || JSON.stringify(err))
-                .join(" | ");
-        }
-        throw new Error(mensaje);
+        throw new Error(formatearDetail(data?.detail));
     }
 
     return data;
@@ -42,8 +75,8 @@ function crearCompra(compra) {
     return peticion("/compras", "POST", compra);
 }
 
-function eliminarCompra(id){
-    return peticion(`/compras/${id}`, "DELETE")
+function eliminarCompra(id) {
+    return peticion(`/compras/${id}`, "DELETE");
 }
 
 export {

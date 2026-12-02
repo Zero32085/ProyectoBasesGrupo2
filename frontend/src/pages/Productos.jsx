@@ -1,20 +1,33 @@
-import {useState, useEffect} from "react";
+import { useState, useEffect } from "react";
 import {
     crearProducto,
     actualizarProducto,
+    eliminarProducto,
     getMarcas,
     getVistaProductos
 } from "../services/productosService";
-import {getCategorias} from "../services/categoriasService";
+import { getCategorias } from "../services/categoriasService";
+import { getSucursales } from "../services/sucursalesService";
 
-export default function Productos(){
+function normalizarLista(data) {
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(data?.items)) return data.items;
+    if (Array.isArray(data?.data)) return data.data;
+    return [];
+}
 
+export default function Productos() {
     const [productos, setProductos] = useState([]);
     const [categorias, setCategorias] = useState([]);
     const [marcas, setMarcas] = useState([]);
+    const [sucursales, setSucursales] = useState([]);
     const [busqueda, setBusqueda] = useState("");
     const [error, setError] = useState("");
+    const [errorModal, setErrorModal] = useState("");
+    const [mensajeOk, setMensajeOk] = useState("");
     const [mostrarFormulario, setMostrarFormulario] = useState(false);
+    const [guardando, setGuardando] = useState(false);
+    const [eliminandoId, setEliminandoId] = useState(null);
     const [idProducto, setIdProducto] = useState(null);
 
     const datosIniciales = {
@@ -34,13 +47,20 @@ export default function Productos(){
 
     const [formulario, setFormulario] = useState(datosIniciales);
 
-    async function cargarProductos(){
-        try{
-            setProductos(await getVistaProductos());
-            setCategorias(await getCategorias());
-            setMarcas(await getMarcas());
-        }catch(error){
-            setError(error.message);
+    async function cargarProductos() {
+        try {
+            const [dataProd, dataCat, dataMarcas, dataSuc] = await Promise.all([
+                getVistaProductos(),
+                getCategorias(),
+                getMarcas(),
+                getSucursales()
+            ]);
+            setProductos(normalizarLista(dataProd));
+            setCategorias(normalizarLista(dataCat));
+            setMarcas(normalizarLista(dataMarcas));
+            setSucursales(normalizarLista(dataSuc));
+        } catch (err) {
+            setError(err.message);
         }
     }
 
@@ -60,45 +80,55 @@ export default function Productos(){
         || String(producto.cod_barra).includes(busqueda)
     );
 
-    function nuevoProducto(){
+    function nuevoProducto() {
         setIdProducto(null);
         setFormulario(datosIniciales);
         setError("");
+        setErrorModal("");
+        setMensajeOk("");
         setMostrarFormulario(true);
     }
 
-    function editarProducto(producto){
+    function editarProducto(producto) {
         setIdProducto(producto.id_producto);
 
         setFormulario({
-            Id_Sucursal: producto.id_sucursal,
-            Id_Categoria: producto.id_categoria,
-            Id_Marca: producto.id_marca,
-            cod_barra: producto.cod_barra,
-            nombre: producto.nombre,
-            descripcion: producto.descripcion,
-            stock_minimo: producto.stock_minimo,
-            stock_maximo: producto.stock_maximo,
-            precio: producto.precio,
-            costo: producto.costo,
-            porcentaje_isv: producto.porcentaje_isv,
-            estado: producto.estado
+            Id_Sucursal: producto.id_sucursal ?? "",
+            Id_Categoria: producto.id_categoria ?? "",
+            Id_Marca: producto.id_marca ?? "",
+            cod_barra: producto.cod_barra ?? "",
+            nombre: producto.nombre ?? "",
+            descripcion: producto.descripcion ?? "",
+            stock_minimo: producto.stock_minimo ?? "",
+            stock_maximo: producto.stock_maximo ?? "",
+            precio: producto.precio ?? "",
+            costo: producto.costo ?? "",
+            porcentaje_isv: producto.porcentaje_isv ?? "",
+            estado: producto.estado ?? 1
         });
 
         setError("");
+        setErrorModal("");
+        setMensajeOk("");
         setMostrarFormulario(true);
     }
 
-    function cambiarCampo(e){
+    function cerrarModal() {
+        setMostrarFormulario(false);
+        setErrorModal("");
+    }
+
+    function cambiarCampo(e) {
         setFormulario({
             ...formulario,
             [e.target.name]: e.target.value
         });
     }
 
-    async function guardarProducto(e){
+    async function guardarProducto(e) {
         e.preventDefault();
-        setError("");
+        setErrorModal("");
+        setMensajeOk("");
 
         const datos = {
             ...formulario,
@@ -113,22 +143,50 @@ export default function Productos(){
             estado: Number(formulario.estado)
         };
 
-        try{
-            if(idProducto === null){
+        setGuardando(true);
+        try {
+            if (idProducto === null) {
                 await crearProducto(datos);
-            }else{
+                setMensajeOk("Producto creado correctamente.");
+            } else {
                 await actualizarProducto(idProducto, datos);
+                setMensajeOk("Producto actualizado correctamente.");
             }
 
             setMostrarFormulario(false);
             await cargarProductos();
-
-        }catch(error){
-            setError(error.message);
+        } catch (err) {
+            setErrorModal(err.message);
+        } finally {
+            setGuardando(false);
         }
     }
 
-    return(
+    async function handleEliminarProducto(producto) {
+        const id = producto.id_producto;
+        if (!id) return;
+
+        const confirmado = window.confirm(
+            `¿Seguro que deseas eliminar el producto "${producto.nombre}" (#${id})?`
+        );
+        if (!confirmado) return;
+
+        setError("");
+        setMensajeOk("");
+        setEliminandoId(id);
+
+        try {
+            await eliminarProducto(id);
+            setMensajeOk(`Producto #${id} eliminado correctamente.`);
+            await cargarProductos();
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setEliminandoId(null);
+        }
+    }
+
+    return (
         <div>
             <h2>Productos</h2>
 
@@ -142,229 +200,276 @@ export default function Productos(){
             </div>
 
             <button
+                type="button"
                 className="admin-btn-nuevo"
                 onClick={nuevoProducto}
             >
                 + Nuevo producto
             </button>
 
+            {mensajeOk && (
+                <p className="admin-exito">{mensajeOk}</p>
+            )}
+
             {error && (
                 <p className="admin-error">{error}</p>
             )}
 
             {mostrarFormulario && (
-                <form
-                    className="admin-formulario admin-formulario-amplio"
-                    onSubmit={guardarProducto}
+                <div
+                    onClick={cerrarModal}
+                    style={{
+                        position: "fixed",
+                        inset: 0,
+                        backgroundColor: "rgba(0, 0, 0, 0.5)",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        zIndex: 1000,
+                        padding: "16px",
+                        overflowY: "auto",
+                    }}
                 >
-                    <h3>
-                        {idProducto === null
-                            ? "Nuevo producto"
-                            : "Editar producto"}
-                    </h3>
-
-                    <div className="admin-campos">
-
-                        <div>
-                            <label>Sucursal</label>
-                            <input
-                                type="number"
-                                name="Id_Sucursal"
-                                value={formulario.Id_Sucursal}
-                                onChange={cambiarCampo}
-                                min={1}
-                                required
-                            />
-                        </div>
-
-                        <div>
-                            <label>Categoría</label>
-                            <select
-                                name="Id_Categoria"
-                                value={formulario.Id_Categoria}
-                                onChange={cambiarCampo}
-                                required
-                            >
-                                <option value="">
-                                    Seleccione una categoría
-                                </option>
-
-                                {categorias.filter(c =>
-                                    c.estado === 1 ||
-                                    c.Id_Categoria === Number(formulario.Id_Categoria)
-                                ).map(categoria => (
-                                    <option
-                                        key={categoria.Id_Categoria}
-                                        value={categoria.Id_Categoria}
-                                    >
-                                        {categoria.nombre}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-
-                        <div>
-                            <label>Marca</label>
-                            <select
-                                name="Id_Marca"
-                                value={formulario.Id_Marca}
-                                onChange={cambiarCampo}
-                                required
-                            >
-                                <option value="">
-                                    Seleccione una marca
-                                </option>
-
-                                {marcas.filter(m =>
-                                    m.estado === 1 ||
-                                    m.Id_Marca === Number(formulario.Id_Marca)
-                                ).map(marca => (
-                                    <option
-                                        key={marca.Id_Marca}
-                                        value={marca.Id_Marca}
-                                    >
-                                        {marca.nombre}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-
-                        <div>
-                            <label>Código de barras</label>
-                            <input
-                                type="text"
-                                name="cod_barra"
-                                value={formulario.cod_barra}
-                                onChange={cambiarCampo}
-                                maxLength={20}
-                                required
-                            />
-                        </div>
-
-                        <div>
-                            <label>Nombre</label>
-                            <input
-                                type="text"
-                                name="nombre"
-                                value={formulario.nombre}
-                                onChange={cambiarCampo}
-                                maxLength={100}
-                                required
-                            />
-                        </div>
-
-                        <div>
-                            <label>Descripción</label>
-                            <input
-                                type="text"
-                                name="descripcion"
-                                value={formulario.descripcion}
-                                onChange={cambiarCampo}
-                                maxLength={500}
-                            />
-                        </div>
-
-                        <div>
-                            <label>Stock mínimo</label>
-                            <input
-                                type="number"
-                                name="stock_minimo"
-                                value={formulario.stock_minimo}
-                                onChange={cambiarCampo}
-                                min={0}
-                                step="0.01"
-                                required
-                            />
-                        </div>
-
-                        <div>
-                            <label>Stock máximo</label>
-                            <input
-                                type="number"
-                                name="stock_maximo"
-                                value={formulario.stock_maximo}
-                                onChange={cambiarCampo}
-                                min={formulario.stock_minimo || 0}
-                                step="0.01"
-                                required
-                            />
-                        </div>
-
-                        <div>
-                            <label>Precio</label>
-                            <input
-                                type="number"
-                                name="precio"
-                                value={formulario.precio}
-                                onChange={cambiarCampo}
-                                min={0}
-                                step="0.01"
-                                required
-                            />
-                        </div>
-
-                        <div>
-                            <label>Costo</label>
-                            <input
-                                type="number"
-                                name="costo"
-                                value={formulario.costo}
-                                onChange={cambiarCampo}
-                                min={0}
-                                step="0.01"
-                                required
-                            />
-                        </div>
-
-                        <div>
-                            <label>Porcentaje ISV (decimal)</label>
-                            <input
-                                type="number"
-                                name="porcentaje_isv"
-                                value={formulario.porcentaje_isv}
-                                onChange={cambiarCampo}
-                                placeholder="Ejemplo: 0.15"
-                                min={0}
-                                max={1}
-                                step="0.01"
-                                required
-                            />
-                        </div>
-
-                        <div>
-                            <label>Estado</label>
-                            <select
-                                name="estado"
-                                value={formulario.estado}
-                                onChange={cambiarCampo}
-                            >
-                                <option value={1}>Activo</option>
-                                <option value={0}>Inactivo</option>
-                            </select>
-                        </div>
-
-                    </div>
-
-                    <div className="admin-formulario-botones">
-                        <button
-                            type="submit"
-                            className="admin-btn-nuevo"
+                    <div
+                        onClick={e => e.stopPropagation()}
+                        style={{
+                            backgroundColor: "#fff",
+                            borderRadius: "8px",
+                            padding: "24px",
+                            width: "100%",
+                            maxWidth: "900px",
+                            maxHeight: "90vh",
+                            overflowY: "auto",
+                        }}
+                    >
+                        <form
+                            className="admin-formulario admin-formulario-amplio"
+                            onSubmit={guardarProducto}
                         >
-                            Guardar
-                        </button>
+                            <h3>
+                                {idProducto === null
+                                    ? "Nuevo producto"
+                                    : "Editar producto"}
+                            </h3>
 
-                        <button
-                            type="button"
-                            className="admin-btn-cancelar"
-                            onClick={() => {
-                                setMostrarFormulario(false);
-                                setError("");
-                            }}
-                        >
-                            Cancelar
-                        </button>
+                            <div className="admin-campos">
+                                <div>
+                                    <label>Sucursal</label>
+                                    <select
+                                        name="Id_Sucursal"
+                                        value={formulario.Id_Sucursal}
+                                        onChange={cambiarCampo}
+                                        required
+                                    >
+                                        <option value="">
+                                            Seleccione una sucursal
+                                        </option>
+
+                                        {sucursales.filter(s =>
+                                            s.estado === 1 ||
+                                            s.Id_Sucursal === Number(formulario.Id_Sucursal)
+                                        ).map(sucursal => (
+                                            <option
+                                                key={sucursal.Id_Sucursal}
+                                                value={sucursal.Id_Sucursal}
+                                            >
+                                                {sucursal.nombre_sucursal ?? `Sucursal #${sucursal.Id_Sucursal}`}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label>Categoría</label>
+                                    <select
+                                        name="Id_Categoria"
+                                        value={formulario.Id_Categoria}
+                                        onChange={cambiarCampo}
+                                        required
+                                    >
+                                        <option value="">
+                                            Seleccione una categoría
+                                        </option>
+
+                                        {categorias.filter(c =>
+                                            c.estado === 1 ||
+                                            c.Id_Categoria === Number(formulario.Id_Categoria)
+                                        ).map(categoria => (
+                                            <option
+                                                key={categoria.Id_Categoria}
+                                                value={categoria.Id_Categoria}
+                                            >
+                                                {categoria.nombre}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label>Marca</label>
+                                    <select
+                                        name="Id_Marca"
+                                        value={formulario.Id_Marca}
+                                        onChange={cambiarCampo}
+                                        required
+                                    >
+                                        <option value="">
+                                            Seleccione una marca
+                                        </option>
+
+                                        {marcas.filter(m =>
+                                            m.estado === 1 ||
+                                            m.Id_Marca === Number(formulario.Id_Marca)
+                                        ).map(marca => (
+                                            <option
+                                                key={marca.Id_Marca}
+                                                value={marca.Id_Marca}
+                                            >
+                                                {marca.nombre}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label>Código de barras</label>
+                                    <input
+                                        type="text"
+                                        name="cod_barra"
+                                        value={formulario.cod_barra}
+                                        onChange={cambiarCampo}
+                                        maxLength={20}
+                                        required
+                                    />
+                                </div>
+
+                                <div>
+                                    <label>Nombre</label>
+                                    <input
+                                        type="text"
+                                        name="nombre"
+                                        value={formulario.nombre}
+                                        onChange={cambiarCampo}
+                                        maxLength={100}
+                                        required
+                                    />
+                                </div>
+
+                                <div>
+                                    <label>Descripción</label>
+                                    <input
+                                        type="text"
+                                        name="descripcion"
+                                        value={formulario.descripcion}
+                                        onChange={cambiarCampo}
+                                        maxLength={500}
+                                    />
+                                </div>
+
+                                <div>
+                                    <label>Stock mínimo</label>
+                                    <input
+                                        type="number"
+                                        name="stock_minimo"
+                                        value={formulario.stock_minimo}
+                                        onChange={cambiarCampo}
+                                        min={0}
+                                        step="0.01"
+                                        required
+                                    />
+                                </div>
+
+                                <div>
+                                    <label>Stock máximo</label>
+                                    <input
+                                        type="number"
+                                        name="stock_maximo"
+                                        value={formulario.stock_maximo}
+                                        onChange={cambiarCampo}
+                                        min={formulario.stock_minimo || 0}
+                                        step="0.01"
+                                        required
+                                    />
+                                </div>
+
+                                <div>
+                                    <label>Precio</label>
+                                    <input
+                                        type="number"
+                                        name="precio"
+                                        value={formulario.precio}
+                                        onChange={cambiarCampo}
+                                        min={0}
+                                        step="0.01"
+                                        required
+                                    />
+                                </div>
+
+                                <div>
+                                    <label>Costo</label>
+                                    <input
+                                        type="number"
+                                        name="costo"
+                                        value={formulario.costo}
+                                        onChange={cambiarCampo}
+                                        min={0}
+                                        step="0.01"
+                                        required
+                                    />
+                                </div>
+
+                                <div>
+                                    <label>Porcentaje ISV (decimal)</label>
+                                    <input
+                                        type="number"
+                                        name="porcentaje_isv"
+                                        value={formulario.porcentaje_isv}
+                                        onChange={cambiarCampo}
+                                        placeholder="Ejemplo: 0.15"
+                                        min={0}
+                                        max={1}
+                                        step="0.01"
+                                        required
+                                    />
+                                </div>
+
+                                <div>
+                                    <label>Estado</label>
+                                    <select
+                                        name="estado"
+                                        value={formulario.estado}
+                                        onChange={cambiarCampo}
+                                    >
+                                        <option value={1}>Activo</option>
+                                        <option value={0}>Inactivo</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            {errorModal && (
+                                <p className="admin-error">{errorModal}</p>
+                            )}
+
+                            <div className="admin-formulario-botones">
+                                <button
+                                    type="submit"
+                                    className="admin-btn-nuevo"
+                                    disabled={guardando}
+                                >
+                                    {guardando ? "Guardando..." : "Guardar"}
+                                </button>
+
+                                <button
+                                    type="button"
+                                    className="admin-btn-cancelar"
+                                    onClick={cerrarModal}
+                                >
+                                    Cancelar
+                                </button>
+                            </div>
+                        </form>
                     </div>
-                </form>
+                </div>
             )}
 
             <div className="admin-tabla-contenedor">
@@ -408,10 +513,22 @@ export default function Productos(){
 
                                 <td>
                                     <button
+                                        type="button"
                                         className="admin-btn-editar"
                                         onClick={() => editarProducto(producto)}
                                     >
                                         Editar
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        className="admin-btn-cancelar"
+                                        onClick={() => handleEliminarProducto(producto)}
+                                        disabled={eliminandoId === producto.id_producto}
+                                    >
+                                        {eliminandoId === producto.id_producto
+                                            ? "Eliminando..."
+                                            : "Eliminar"}
                                     </button>
                                 </td>
                             </tr>

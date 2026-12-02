@@ -4,7 +4,6 @@ from sqlalchemy.orm import Session
 from sqlalchemy import text
 from app.crud import crud, crud_categorias, crud_ofertas, crud_productos, crud_marcas, crud_inventarios, crud_producto_oferta, crud_proveedores, crud_paises, crud_departamentos, crud_ciudades, crud_direcciones, crud_sucursales, crud_compras
 from app.database import SessionLocal, engine
-from app.routers import caja  
 from app.crud import( 
     crud,
     crud_categorias,
@@ -13,10 +12,11 @@ from app.crud import(
     crud_marcas, 
     crud_inventarios, 
     crud_producto_oferta,
-    crud_direcciones
+    crud_direcciones,
+    crud_facturas
     )
 from app.database import SessionLocal, engine
-from app.routers import caja, facturas  
+from app.routers import caja, facturas, tarjetas  
 from app.models.models import Base
 from app.schemas.schemas import (
     AuthResponse,
@@ -85,6 +85,7 @@ app.add_middleware(
 
 app.include_router(caja.router)
 app.include_router(facturas.router)
+app.include_router(tarjetas.router)
 
 def get_db():
     db = SessionLocal()
@@ -204,6 +205,10 @@ def actualizar_categoria (id:int, data: CategoriaUpdate, db:Session=Depends(get_
         descripcion = categoria.descripcion,
         estado=categoria.estado
     )
+
+@app.delete("/categorias/{id_categoria}", status_code=status.HTTP_200_OK)
+def eliminar_categoria(id_categoria: int, db: Session = Depends(get_db)):
+    return crud_categorias.eliminar_categoria(db, id_categoria=id_categoria)
 
 #ofertas
 @app.get("/ofertas", response_model=list[OfertaOut])
@@ -340,6 +345,10 @@ def actualizar_producto (id:int, data: ProductoUpdate, db:Session=Depends(get_db
         estado=producto.estado
     )
 
+@app.delete("/productos/{id_producto}", status_code=status.HTTP_200_OK)
+def eliminar_producto(id_producto: int, db: Session = Depends(get_db)):
+    return crud_productos.eliminar_producto(db, id_producto=id_producto)
+
 #marcas
 @app.get("/marcas", response_model=list[MarcaOut])
 def listar_marcas(db: Session = Depends(get_db)):
@@ -453,6 +462,9 @@ def actualizar_inventario(id: int, data: InventarioUpdate, db: Session = Depends
         stock_actual=inventario.stock_actual
     )
 
+@app.delete("/inventarios/{id_inventario}", status_code=status.HTTP_200_OK)
+def eliminar_inventario(id_inventario: int, db: Session = Depends(get_db)):
+    return crud_inventarios.eliminar_inventario(db, id_inventario=id_inventario)
 
 #ProductoOferta
 
@@ -676,3 +688,19 @@ def guardar_direccion_cliente(
         "Id_Direccion": resultado["Id_Direccion"],
         "direccion": DireccionOut.model_validate(dir_obj),
     }
+
+# Facturas Modulo 5
+@app.get("/facturas")
+def listar_facturas(db: Session = Depends(get_db)):
+    return crud_facturas.listar_facturas(db)
+
+@app.get("/facturas/{id_factura}")
+def obtener_factura(id_factura: int, db: Session = Depends(get_db)):
+    factura = crud_facturas.obtener_factura_completa(db, id_factura)
+    if not factura:
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail="La factura no existe",
+        )
+    return factura
+

@@ -1,3 +1,5 @@
+from fastapi import HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.models.models import Categoria
 from app.schemas.schemas import CategoriaCreate, CategoriaUpdate
@@ -50,10 +52,36 @@ def actualizar_categoria (db:Session, id:int, data:CategoriaUpdate) -> Categoria
 
     return cat
     
+def eliminar_categoria(db: Session, id_categoria: int) -> dict:
+    categoria = (
+        db.query(Categoria)
+        .filter(Categoria.Id_Categoria == id_categoria)
+        .first()
+    )
+    if not categoria:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Categoría no encontrada",
+        )
 
-
-
-    
+    try:
+        db.delete(categoria)
+        db.commit()
+        return {"mensaje": "Categoría eliminada correctamente", "id_categoria": id_categoria}
+    except HTTPException:
+        raise
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No se puede eliminar la categoría porque tiene productos asociados",
+        )
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error al eliminar la categoría: {str(e)}",
+        )
 
 
 
