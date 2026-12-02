@@ -3,7 +3,7 @@ const API_URL = "http://127.0.0.1:8000";
 async function manejarRespuesta(res) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    // FastAPI devuelve `detail` como texto, o como lista cuando falla la validación
+    // FastAPI devuelve detail como texto o como lista cuando falla la validación
     const detalle = Array.isArray(data.detail)
       ? "Revisa los datos ingresados (el fondo inicial debe ser un monto válido)"
       : data.detail;
