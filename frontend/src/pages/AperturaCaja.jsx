@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { abrirCaja, obtenerContextoApertura } from "../services/cajaService";
-import "./style/AperturaCaja.css";
+import "./styles/AperturaCaja.css";
 
 const formatoMoneda = (valor) =>
   new Intl.NumberFormat("es-HN", { style: "currency", currency: "HNL" }).format(
