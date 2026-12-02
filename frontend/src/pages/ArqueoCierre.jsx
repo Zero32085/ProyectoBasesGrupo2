@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { cerrarCaja, obtenerArqueo } from "../services/cajaService";
-import "./style/AperturaCaja.css";
-import "./style/ArqueoCierre.css";
+import "./styles/AperturaCaja.css";
+import "./styles/ArqueoCierre.css";
 
 const moneda = (v) =>
   new Intl.NumberFormat("es-HN", { style: "currency", currency: "HNL" }).format(Number(v) || 0);
