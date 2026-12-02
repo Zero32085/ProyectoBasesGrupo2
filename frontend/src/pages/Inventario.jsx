@@ -2,7 +2,8 @@ import {useState, useEffect} from "react";
 import {
     crearInventario,
     actualizarInventario,
-    getVistaInventarios
+    getVistaInventarios,
+    eliminarInventario
 } from "../services/inventarioService";
 import {getProductos} from "../services/productosService";
 
@@ -100,6 +101,23 @@ export default function Inventario(){
             }
 
             setMostrarFormulario(false);
+            await cargarInventarios();
+
+        }catch(error){
+            setError(error.message);
+        }
+    }
+
+
+    async function borrarInventario(id){
+        setError("");
+
+        if(!window.confirm("¿Está seguro de eliminar este inventario?")){
+            return;
+        }
+
+        try{
+            await eliminarInventario(id);
             await cargarInventarios();
 
         }catch(error){
@@ -250,6 +268,12 @@ export default function Inventario(){
                                         onClick={() => editarInventario(inventario)}
                                     >
                                         Editar
+                                    </button>
+                                    <button
+                                        className="admin-btn-eliminar"
+                                        onClick={() => borrarInventario(inventario.id_inventario)}
+                                    >
+                                        Eliminar
                                     </button>
                                 </td>
                             </tr>

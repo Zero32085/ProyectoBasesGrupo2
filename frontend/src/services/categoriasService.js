@@ -28,4 +28,8 @@ function actualizarCategoria(id, categoria){
     return peticion(`/categorias/${id}`, "PUT", categoria);
 }
 
-export{getCategorias, crearCategoria, actualizarCategoria}
+function eliminarCategoria(id, categoria){
+    return peticion (`/categorias/${id}`, "DELETE", categoria)
+}
+
+export{getCategorias, crearCategoria, actualizarCategoria, eliminarCategoria}

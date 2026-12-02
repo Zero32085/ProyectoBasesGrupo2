@@ -42,10 +42,15 @@ function getMarcas(){
     return peticion("/marcas", "GET");
 }
 
+function eliminarProducto(id, producto){
+    return peticion(`/productos/${id}`, "DELETE", producto)
+}
+
 export {
     getProductos,
     crearProducto,
     actualizarProducto,
     getMarcas, 
-    getVistaProductos
+    getVistaProductos,
+    eliminarProducto
 };

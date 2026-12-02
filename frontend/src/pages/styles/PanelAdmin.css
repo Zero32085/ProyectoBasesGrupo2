@@ -156,12 +156,14 @@
 
 .admin-btn-nuevo,
 .admin-btn-editar,
-.admin-btn-cancelar {
+.admin-btn-cancelar,
+.admin-btn-eliminar {
     border: none;
-    border-radius: 6px;
-    padding: 10px 16px;
-    color: white;
+    border-radius: 5px;
+    padding: 8px 12px;
+    margin-left: 8px;
     cursor: pointer;
+    color: white;
     font-size: 14px;
 }
 
@@ -170,7 +172,12 @@
 }
 
 .admin-btn-editar {
-    background-color: var(--naranja-acento);
+    background-color: #9fa0a4;
+}
+
+.admin-btn-eliminar {
+    background-color: #dc3545;
+    color: white;
 }
 
 .admin-btn-cancelar {
@@ -179,7 +186,8 @@
 
 .admin-btn-nuevo:hover,
 .admin-btn-editar:hover,
-.admin-btn-cancelar:hover {
+.admin-btn-cancelar:hover,
+.admin-btn-eliminar:hover {
     opacity: 0.85;
 }
 
@@ -238,4 +246,13 @@
     padding: 12px;
     border-radius: 6px;
     margin-top: 15px;
+}
+
+/* logo*/
+.admin-logo {
+    width: 160px;
+    height: auto;
+    align-self: center;
+    margin-bottom: 20px;
+    object-fit: contain;
 }

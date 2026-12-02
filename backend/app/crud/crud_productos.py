@@ -71,7 +71,16 @@ def actualizar_producto (db:Session, id:int, data:ProductoUpdate) -> Producto | 
 
     return prod    
 
+def eliminar_producto(db:Session, id:int) -> bool|None:
+    prod= get_producto_id(db, id)
 
+    if prod is None:
+        return None
+
+    db.delete(prod)
+    db.commit()
+
+    return True
 
     
 

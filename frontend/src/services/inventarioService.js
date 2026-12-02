@@ -38,9 +38,14 @@ function getVistaInventarios(){
     return peticion("/inventarios/vista", "GET");
 }
 
+function eliminarInventario(id, inventario){
+    return peticion(`/inventarios/${id}`, "DELETE", inventario);
+}
+
 export {
     getInventarios,
     crearInventario,
     actualizarInventario,
-    getVistaInventarios
+    getVistaInventarios,
+    eliminarInventario
 };

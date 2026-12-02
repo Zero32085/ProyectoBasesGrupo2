@@ -3,7 +3,8 @@ import {
     crearProducto,
     actualizarProducto,
     getMarcas,
-    getVistaProductos
+    getVistaProductos, 
+    eliminarProducto
 } from "../services/productosService";
 import {getCategorias} from "../services/categoriasService";
 
@@ -121,6 +122,22 @@ export default function Productos(){
             }
 
             setMostrarFormulario(false);
+            await cargarProductos();
+
+        }catch(error){
+            setError(error.message);
+        }
+    }
+
+    async function borrarProducto(id){
+        setError("");
+
+        if(!window.confirm("¿Está seguro de eliminar este producto?")){
+            return;
+        }
+
+        try{
+            await eliminarProducto(id);
             await cargarProductos();
 
         }catch(error){
@@ -412,6 +429,13 @@ export default function Productos(){
                                         onClick={() => editarProducto(producto)}
                                     >
                                         Editar
+                                    </button>
+
+                                    <button
+                                        className="admin-btn-eliminar"
+                                        onClick={() => borrarProducto(producto.id_producto)}
+                                    >
+                                        Eliminar
                                     </button>
                                 </td>
                             </tr>
