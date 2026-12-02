@@ -73,6 +73,7 @@ def _sesion_out(sesion: SesionCaja) -> SesionCajaOut:
     return SesionCajaOut(
         Id_Sesion=sesion.Id_Sesion,
         Id_Caja=sesion.Id_Caja,
+        Id_Sucursal=sesion.caja.Id_Sucursal,
         numero_caja=sesion.caja.numero_caja if sesion.caja else None,
         Id_Empleado=sesion.Id_Empleado,
         fecha_apertura=sesion.fecha_apertura,
