@@ -1,6 +1,6 @@
 from datetime import date, time, datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Optional
 from pydantic import (
     BaseModel, ConfigDict, EmailStr, Field, model_validator,
 )
@@ -35,7 +35,7 @@ class RegistroClientesData(BaseModel):
     password: str = Field(min_length=8, max_length=72)
     telefono: str | None = Field(default=None, max_length=20)
     dni: str | None = Field(default=None, max_length=13)
-    fecha_nacimiento = str | None = Field(default=None,alias="fechaNacimiento")
+    fecha_nacimiento: str | None = Field(default=None,alias="fechaNacimiento")
     rtn: str | None = Field(default=None, max_length=14)
     razon_social: str | None = Field(default=None, max_length=200)
     Id_Direccion: int | None = None
@@ -47,7 +47,8 @@ class AuthResponse(OutBase):
     primer_apellido: str | None = None
     correo: str | None = None
     rol: str
-    Id_Empleado: int | None = None    
+    rol_empleado: str | None = None 
+    Id_Empleado: int | None = None
     codigo_empleado: str | None = None
 
 
@@ -145,7 +146,13 @@ class TurnoEmpleadoOut(OutBase):
 class PaisCreate(BaseModel):
     nombre: str = Field(min_length=1, max_length=50)
     codigo_iso: str = Field(default="HN", min_length=2, max_length=2)
-    moneda: str = Field(default="Lempira", min_length=1, max_length=10)
+    moneda: str = Field(default="Lempira", min_length=1, max_length=100)
+    estado: Estado = 1
+
+class PaisUpdate(BaseModel):
+    nombre: str = Field(min_length=1, max_length=50)
+    codigo_iso: str = Field(default="HN", min_length=2, max_length=2)
+    moneda: str = Field(default="Lempira", min_length=1, max_length=100)
     estado: Estado = 1
 
 class PaisOut(OutBase):
@@ -160,13 +167,24 @@ class DepartamentoCreate(BaseModel):
     nombre: str = Field(min_length=1, max_length=50)
     estado: Estado = 1
 
+class DepartamentoUpdate(BaseModel):
+    Id_Pais: int
+    nombre: str = Field(min_length=1, max_length=50)
+    estado: Estado = 1
+
 class DepartamentoOut(OutBase):
     Id_Departamento: int
     Id_Pais: int
     nombre: str
     estado: int
+    pais: PaisOut | None = None
 
 class CiudadCreate(BaseModel):
+    Id_Departamento: int
+    nombre: str = Field(min_length=1, max_length=50)
+    estado: Estado = 1
+
+class CiudadUpdate(BaseModel):
     Id_Departamento: int
     nombre: str = Field(min_length=1, max_length=50)
     estado: Estado = 1
@@ -176,13 +194,21 @@ class CiudadOut(OutBase):
     Id_Departamento: int
     nombre: str
     estado: int
+    departamento: DepartamentoOut | None = None
 
 class DireccionCreate(BaseModel):
     Id_Ciudad: int
     colonia: str = Field(min_length=1, max_length=50)
     calle: str | None = Field(default=None, max_length=50)
     referencia: str = Field(min_length=1, max_length=200)
-    nombre_destinatario: str | None = Field(default=None, max_length=50)
+    estado: Estado = 1
+
+class DireccionUpdate(BaseModel):
+    Id_Ciudad: int
+    colonia: str = Field(min_length=1, max_length=50)
+    calle: str | None = Field(default=None, max_length=50)
+    referencia: str = Field(min_length=1, max_length=200)
+    estado: Estado = 1
 
 class DireccionOut(OutBase):
     Id_Direccion: int
@@ -190,12 +216,23 @@ class DireccionOut(OutBase):
     colonia: str
     calle: str | None
     referencia: str
-    nombre_destinatario: str | None
+    estado: int
+    ciudad: CiudadOut | None = None
 
 class SucursalCreate(BaseModel):
     Id_Direccion: int
-    nombre: str = Field(min_length=1, max_length=50)
+    nombre_sucursal: str = Field(min_length=1, max_length=50)
     telefono: str = Field(min_length=1, max_length=20)
+    calle: str | None = Field(default=None, max_length=50)
+    referencia: str | None = Field(default=None, max_length=200)
+    estado: Estado = 1
+
+class SucursalUpdate(BaseModel):
+    Id_Direccion: int
+    nombre_sucursal: str = Field(min_length=1, max_length=50)
+    telefono: str = Field(min_length=1, max_length=20)
+    calle: str | None = Field(default=None, max_length=50)
+    referencia: str | None = Field(default=None, max_length=200)
     estado: Estado = 1
 
 class SucursalOut(OutBase):
@@ -204,6 +241,7 @@ class SucursalOut(OutBase):
     nombre_sucursal: str
     telefono: str
     estado: int
+    direccion: DireccionOut | None = None
 
 MontoDecimal = Annotated[Decimal,Field(default=None, gt=0, max_digits=12, decimal_places=2)]
 class EmpleadoCreate(BaseModel):
@@ -255,16 +293,16 @@ class CajaOut(OutBase):
     descripcion: str | None
     estado: int
 
-class SesionCajaAbrir(BaseModel):
+class SeccionCajaAbrir(BaseModel):
     Id_Caja: int
     Id_Empleado: int
     monto_inicial: Decimal = Field(default=Decimal("0"), ge=0, max_digits=10, decimal_places=2)
 
-class SesionCajaCerrar(BaseModel):
+class SeccionCajaCerrar(BaseModel):
     monto_contado: Decimal = Field(ge=0, max_digits=10, decimal_places=2)
 
-class SesionCajaOut(OutBase):
-    Id_Sesion: int
+class SeccionCajaOut(OutBase):
+    Id_Seccion: int
     Id_Caja: int
     Id_Empleado: int
     fecha_apertura: datetime
@@ -279,6 +317,11 @@ class CategoriaCreate(BaseModel):
     descripcion: str = Field(min_length=1, max_length=500)
     estado: Estado = 1
 
+class CategoriaUpdate(BaseModel):
+    nombre: str | None = Field(default=None, min_length=1, max_length=100)
+    descripcion: str | None = Field(default=None, min_length=1, max_length=500)
+    estado: Estado | None = None
+
 class CategoriaOut(OutBase):
     Id_Categoria: int
     nombre: str
@@ -290,6 +333,11 @@ class MarcaCreate(BaseModel):
     pais_origen: str | None = Field(default=None, max_length=50)
     estado: Estado = 1
 
+class MarcaUpdate(BaseModel):
+    nombre: str = Field(min_length=1, max_length=50)
+    pais_origen: str | None = Field(default=None, max_length=50)
+    estado: Estado = 1
+
 class MarcaOut(OutBase):
     Id_Marca: int
     nombre: str
@@ -297,12 +345,12 @@ class MarcaOut(OutBase):
     estado: int
 
 class ProductoCreate(BaseModel):
-    Id_Categoria: int
     Id_Sucursal: int
+    Id_Categoria: int
+    Id_Marca:int
     cod_barra: str = Field(min_length=1, max_length=20)
     nombre: str = Field(min_length=1, max_length=100)
     descripcion: str | None = Field(default=None, max_length=500)
-    Id_Marca: int
     stock_minimo: Dinero = Decimal("10")
     stock_maximo: Dinero | None = None
     precio: Dinero
@@ -310,13 +358,14 @@ class ProductoCreate(BaseModel):
     porcentaje_isv: Dinero
     estado: Estado = 1
 
-    #@model_validator(mode="after")
-    #def validar_stock(self):
-    #    if self.stock_maximo is not None and self.stock_maximo < self.stock_minimo:
-    #        raise ValueError("stock_maximo no puede ser menor que stock_minimo")
-    #    return self
+    @model_validator(mode="after")
+    def validar_stock(self):
+        if self.stock_maximo is not None and self.stock_maximo < self.stock_minimo:
+           raise ValueError("stock_maximo no puede ser menor que stock_minimo")
+        return self
 
 class ProductoUpdate(BaseModel):
+    Id_Sucursal: int
     Id_Categoria: int | None = None
     Id_Marca: int | None = None
     cod_barra: str | None = Field(default=None, min_length=1, max_length=20)
@@ -329,10 +378,17 @@ class ProductoUpdate(BaseModel):
     porcentaje_isv: Dinero | None = None
     estado: Estado | None = None
 
+    @model_validator(mode="after")
+    def validar_stock(self):
+        if self.stock_maximo is not None and self.stock_maximo < self.stock_minimo:
+           raise ValueError("stock_maximo no puede ser menor que stock_minimo")
+        return self
+
 class ProductoOut(OutBase):
     Id_Producto: int
     Id_Categoria: int
     Id_Sucursal: int
+    Id_Marca: int 
     cod_barra: str
     nombre: str
     descripcion: str | None
@@ -346,20 +402,36 @@ class ProductoOut(OutBase):
 
 class OfertaCreate(BaseModel):
     nombre: str = Field(min_length=1, max_length=100)
+    descripcion: str | None = Field(default=None, max_length=500)
     porcentaje_descuento: Decimal = Field(ge=0, le=1, max_digits=8, decimal_places=2)  # 0.15 = 15%
     fecha_inicio: datetime
     fecha_fin: datetime
     estado: Estado = 1
 
-    #@model_validator(mode="after")
-    #def validar_fechas(self):
-    #    if self.fecha_fin <= self.fecha_inicio:
-    #        raise ValueError("fecha_fin debe ser posterior a fecha_inicio")
-    #    return self
+    @model_validator(mode="after")
+    def validar_fechas(self):
+        if self.fecha_fin <= self.fecha_inicio:
+            raise ValueError("fecha_fin debe ser posterior a fecha_inicio")
+        return self
+
+class OfertaUpdate(BaseModel):
+    nombre: str | None = Field(min_length=1, max_length=100)
+    descripcion: str | None = Field(default=None, max_length=500)
+    porcentaje_descuento: Decimal | None= None
+    fecha_inicio: datetime | None= None
+    fecha_fin: datetime | None= None
+    estado: Estado | None= None
+
+    @model_validator(mode="after")
+    def validar_fechas(self):
+        if self.fecha_fin <= self.fecha_inicio:
+            raise ValueError("fecha_fin debe ser posterior a fecha_inicio")
+        return self
 
 class OfertaOut(OutBase):
     Id_Oferta: int
     nombre: str
+    descripcion: str | None = Field(default=None, max_length=500)
     porcentaje_descuento: Decimal
     fecha_inicio: datetime
     fecha_fin: datetime
@@ -369,25 +441,32 @@ class ProductoOfertaCreate(BaseModel):
     Id_Productos: int
     Id_Oferta: int
 
+class ProductoOfertaUpdate(BaseModel):
+    Id_Productos: int
+    Id_Oferta: int
+
 class ProductoOfertaOut(OutBase):
     Id_ProductosOfertas: int
     Id_Productos: int
     Id_Oferta: int
 
 class ProveedorCreate(BaseModel):
-    Id_Direccion: int
+    direccion : DireccionCreate
     nombre_o_razonSocial: str = Field(min_length=1, max_length=100)
     rtn: str = Field(min_length=1, max_length=14)
     nombre_contacto: str = Field(min_length=1, max_length=50)
     correo: EmailStr | None = None
     estado: Estado = 1
+    telefonos: list[str]
 
 class ProveedorUpdate(BaseModel):
-    Id_Direccion: int | None = None
-    nombre_o_razonSocial: str | None = Field(default=None, min_length=1, max_length=100)
-    nombre_contacto: str | None = Field(default=None, min_length=1, max_length=50)
+    direccion : DireccionCreate
+    nombre_o_razonSocial: str = Field(min_length=1, max_length=100)
+    rtn: str = Field(min_length=1, max_length=14)
+    nombre_contacto: str = Field(min_length=1, max_length=50)
     correo: EmailStr | None = None
-    estado: Estado | None = None
+    estado: Estado = 1
+    telefonos: list[str]
 
 class ProveedorOut(OutBase):
     Id_Proveedor: int
@@ -410,7 +489,28 @@ class TelefonoProveedorOut(OutBase):
     telefono: str
     estado: int
 
+class ProveedorListadoOut(OutBase):
+    Id_Proveedor: int
+    Id_Direccion: int
+    nombre_o_razonSocial: str
+    rtn: str
+    nombre_contacto: str
+    correo: str | None
+    fecha_Registro: datetime
+    estado: int
+    direccion : DireccionOut | None = None
+    telefonos : list[TelefonoProveedorOut] = []
+
 class DetalleCompraCreate(BaseModel):
+    Id_Producto: int
+    cantidad: Decimal = Field(gt=0, max_digits=8, decimal_places=2)
+    precio_unitario: Dinero
+    descuento: Dinero | None = Decimal("0.00")
+    lote_codigo: str = Field(min_length=1, max_length=50)
+    fecha_fabricacion: date | None = None
+    fecha_vencimiento: date
+
+class DetalleCompraUpdate(BaseModel):
     Id_Producto: int
     cantidad: Decimal = Field(gt=0, max_digits=8, decimal_places=2)
     precio_unitario: Dinero
@@ -425,7 +525,42 @@ class DetalleCompraOut(OutBase):
     descuento: Decimal | None
     subtotal_linea: Decimal
 
+# Representa una fila del detalle mas su lote asociado
+class DetalleCompraItemOut(BaseModel):
+    Id_Detalle_Compras: int
+    Id_Producto: int
+    nombre_producto: str
+    cantidad: Decimal
+    precio_unitario: Decimal
+    descuento: Decimal
+    subtotal_linea: Decimal
+    lote_codigo: str
+    fecha_fabricacion: Optional[date] = None
+    fecha_vencimiento: date
+
+    class Config:
+        from_attributes = True
+
+# Cabecera de la compra mas lista de detalles con lote
+class CompraDetalleRespuestaOut(BaseModel):
+    Id_Compra: int
+    Id_Proveedor: int
+    Id_Sucursal: int
+    numero_factura: str
+    subtotal: Decimal
+    impuesto: Decimal
+    total: Decimal
+    estado: int
+    detalles: list[DetalleCompraItemOut]
+
 class CompraCreate(BaseModel):
+    Id_Proveedor: int
+    Id_Sucursal: int
+    numero_factura: str = Field(min_length=1, max_length=19)
+    estado: int = 1
+    detalles: list[DetalleCompraCreate] = Field(min_length=1)
+
+class CompraUpdate(BaseModel):
     Id_Proveedor: int
     Id_Sucursal: int
     numero_factura: str = Field(min_length=1, max_length=19)
@@ -458,7 +593,7 @@ class LoteVencimientoCreate(BaseModel):
     #    return self
 
 class LoteVencimientoOut(OutBase):
-    Id_lote_vencimiento: int
+    Id_LoteVencimiento: int
     Id_DetalleCompra: int
     lote_codigo: str
     fecha_fabricacion: date
@@ -467,7 +602,7 @@ class LoteVencimientoOut(OutBase):
 class InventarioCreate(BaseModel):
     Id_Producto: int
     Id_Sucursal: int
-    Id_lote_vencimiento: int
+    Id_LoteVencimiento: int
     stock_actual: Dinero
 
 class InventarioUpdate(BaseModel):
@@ -477,7 +612,7 @@ class InventarioOut(OutBase):
     Id_Inventario: int
     Id_Producto: int
     Id_Sucursal: int
-    Id_lote_vencimiento: int
+    Id_LoteVencimiento: int
     stock_actual: Decimal
 
 class AutorizacionesSARCreate(BaseModel):
