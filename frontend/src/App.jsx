@@ -1,9 +1,12 @@
 import {useState} from "react";
 import TiendaClientes from "./pages/TiendaClientes";
 import Login from "./pages/Login";
+import PanelAdmin from "./pages/PanelAdmin";
 import AperturaCaja from "./pages/AperturaCaja";
 import ArqueoCierre from "./pages/ArqueoCierre";
 import PanelEmpleado from "./pages/PanelEmpleado";
+import PuntoVenta from "./pages/PuntoVenta";
+
 import BotonLogin from "./components/BotonLogin";
 
 export default function App() {
@@ -12,12 +15,17 @@ export default function App() {
   const [vista,setVista] = useState("tienda")
   const [sesionCaja, setSesionCaja] = useState(null);
   const [mostrandoApertura, setMostrandoApertura] = useState(false);
-
+  const [mostrandoArqueo, setMostrandoArqueo] = useState(false);
+  const [mostrarPOS, setMostrandoPOS] = useState(false);
   
+
   const manejarLoginExitoso = (datosUsuario) =>{
+  
     setUsuarioActivo(datosUsuario);
     if(datosUsuario.rol === "cliente"){
       setVista("tienda");
+    }else if(datosUsuario.rol_empleado.toLowerCase() === "administrador"){
+      setVista("admin");
     }
   };
   
@@ -29,6 +37,7 @@ export default function App() {
     setUsuarioActivo(null);
     setSesionCaja(null);
     setMostrandoApertura(false);
+    setMostrandoPOS(false);
     setVista("tienda");
   };
 
@@ -36,8 +45,14 @@ export default function App() {
       return <Login onLoginSuccess={manejarLoginExitoso}/>
   }
 
-  // Cliente o visitante: tienda
-  if (!usuarioActivo || usuarioActivo.rol === "cliente") {
+
+if(vista === "admin" && usuarioActivo?.rol_empleado.toLowerCase() === "administrador"){
+    return(
+        <PanelAdmin onCerrarSesion={cerrarSesion}/>
+    );
+}
+
+if (!usuarioActivo || usuarioActivo.rol === "cliente") {
     return (
       <TiendaClientes
         usuarioActivo={usuarioActivo}
@@ -47,8 +62,8 @@ export default function App() {
     );
   }
 
-  if (!sesionCaja) {
-    return (
+if (!sesionCaja) {
+  return (
       <AperturaCaja
         usuario={usuarioActivo}
         onCajaAbierta={setSesionCaja}
@@ -57,7 +72,6 @@ export default function App() {
     );
   }
 
-  // Si el empleado selecciona aperturar caja
   if (mostrandoApertura) {
       return (
           <AperturaCaja
@@ -85,23 +99,24 @@ export default function App() {
     );
   }
 
-  // Empleado con caja abierta panel
+  if (mostrarPOS) {
+    return(
+      <PuntoVenta
+        usuario={usuarioActivo}
+        sesionCaja={sesionCaja}
+        onVolver={() => setMostrandoPOS(false)}
+      />
+    );
+  }
 
   return (
       <PanelEmpleado
         usuario={usuarioActivo}
         sesionCaja={sesionCaja}
         onArqueoCierre={() => setMostrandoArqueo(true)}
+        onPuntoVenta={() => setMostrandoPOS(true)}
         onCerrarSesion={cerrarSesion}
       />
     );
 
-
-  //return(
-  //  <TiendaClientes
-  //  usuarioActivo = {usuarioActivo}
-  //  onAbrirLogin = {abrirLogin}
-  //  onCerrarSesion = {cerrarSesion}
-  //  />
-  //);
 }
