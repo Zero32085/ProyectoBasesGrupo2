@@ -2,6 +2,9 @@ import {useState} from "react";
 import Productos from "./Productos";
 import Inventario from "./Inventario";
 import Categorias from "./Categorias";
+import Marcas from "./Marcas";
+import Ofertas from "./Ofertas";
+import ProductosOfertas from "./ProductosOfertas";
 import "./styles/PanelAdmin.css";
 import logo from "../assets/Logo_blanco.png";
 
@@ -18,7 +21,6 @@ export default function PanelAdmin({onCerrarSesion}){
                     alt="Valora"
                     classname="admin-logo"
                 />
-                <p>Administrador</p>
 
                 <nav>
                     <button onClick={() => setPagina("inicio")}>
@@ -37,15 +39,15 @@ export default function PanelAdmin({onCerrarSesion}){
                         Categorías
                     </button>
 
-                    <button onClick={() => setPagina("categorias")}>
+                    <button onClick={() => setPagina("marcas")}>
                         Marcas
                     </button>
 
-                    <button onClick={() => setPagina("categorias")}>
+                    <button onClick={() => setPagina("ofertas")}>
                         Ofertas
                     </button>
 
-                    <button onClick={() => setPagina("categorias")}>
+                    <button onClick={() => setPagina("productosOfertas")}>
                         Productos con Oferta
                     </button>
                 </nav>
@@ -83,21 +85,20 @@ export default function PanelAdmin({onCerrarSesion}){
                             </button>
 
                              <button className="admin-tarjeta"
-                                onClick={() => setPagina("categorias")}>
+                                onClick={() => setPagina("marcas")}>
                                 <h3>Marcas</h3>
-                                <p>Administrar categorías</p>
+                                <p>Administrar marcas</p>
                             </button>
-
-                             <button className="admin-tarjeta"
-                                onClick={() => setPagina("categorias")}>
+                            <button className="admin-tarjeta"
+                                onClick={() => setPagina("ofertas")}>
                                 <h3>Ofertas</h3>
-                                <p>Administrar categorías</p>
+                                <p>Administrar ofertas</p>
                             </button>
 
-                             <button className="admin-tarjeta"
-                                onClick={() => setPagina("categorias")}>
+                            <button className="admin-tarjeta"
+                                onClick={() => setPagina("productosOfertas")}>
                                 <h3>Productos con Ofertas</h3>
-                                <p>Administrar categorías</p>
+                                <p>Asignar ofertas a productos</p>
                             </button>
 
                         </div>
@@ -110,6 +111,11 @@ export default function PanelAdmin({onCerrarSesion}){
 
                 {pagina === "categorias" && <Categorias/>}
 
+                {pagina === "marcas" && <Marcas/>}
+                
+                {pagina === "ofertas" && <Ofertas/>}
+
+                {pagina === "productosOfertas" && <ProductosOfertas/>}
             </main>
         </div>
     );

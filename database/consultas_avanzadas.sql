@@ -1,4 +1,5 @@
--- Active: 1794772925326@@127.0.0.1@5432@ProyectoSuper
+-- Active: 1795662717894@@127.0.0.1@5432@ProyectoSuper
+
 
 ALTER TABLE Paises ALTER COLUMN moneda TYPE VARCHAR(100);
 
@@ -73,3 +74,18 @@ LEFT JOIN Facturas f ON f.Id_Empleado = s.Id_Empleado
 LEFT JOIN Pagos_Facturas pf ON pf.Id_Factura = f.Id_Factura
 LEFT JOIN Metodos_Pagos mp  ON mp.Id_Metodo_Pago = pf.Id_Metodo_Pago
 GROUP BY s.Id_Sesion, c.Id_Caja, e.Id_Empleado, p.Id_Persona, t.Id_TurnoEmpleado;
+
+--productos con ofertas
+CREATE VIEW vw_productos_ofertas AS
+SELECT
+    po.Id_ProductosOfertas,
+    po.Id_Productos,
+    po.Id_Oferta,
+    p.nombre AS producto,
+    o.nombre AS oferta,
+    o.porcentaje_descuento
+FROM ProductosOfertas po
+INNER JOIN Productos p
+    ON po.Id_Productos = p.Id_Producto
+INNER JOIN Ofertas o
+    ON po.Id_Oferta = o.Id_Oferta;

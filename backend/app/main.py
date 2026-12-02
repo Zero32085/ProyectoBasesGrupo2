@@ -553,6 +553,14 @@ def eliminar_inventario(id:int, db:Session = Depends(get_db)):
 def listar_productos_ofertas(db: Session = Depends(get_db)):
     return crud_producto_oferta.get_productos_ofertas(db)
 
+@app.get("/productosofertas/vista")
+def listar_vista_productos_ofertas(db: Session = Depends(get_db)):
+    return db.execute(text("""
+        SELECT *
+        FROM vw_productos_ofertas
+        ORDER BY id_productosofertas ASC
+    """)).mappings().all()
+
 @app.get("/productosofertas/{id}", response_model=ProductoOfertaOut)
 def listar_productos_ofertas_id(id: int, db: Session = Depends(get_db)):
     producto_oferta = crud_producto_oferta.get_productos_ofertas_id(db, id)
