@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 from app.crud import crud, crud_categorias, crud_ofertas, crud_productos, crud_marcas, crud_inventarios, crud_producto_oferta, crud_proveedores, crud_paises, crud_departamentos, crud_ciudades, crud_direcciones, crud_sucursales, crud_compras
-from app.database import SessionLocal, engine
+from app.database import SessionLocal, engine 
 from app.crud import( 
     crud,
     crud_categorias,
@@ -16,7 +16,7 @@ from app.crud import(
     crud_facturas
     )
 from app.database import SessionLocal, engine
-from app.routers import caja, facturas, tarjetas  
+from app.routers import caja, facturas, tarjetas, clientes, empleados  
 from app.models.models import Base
 from app.schemas.schemas import (
     AuthResponse,
@@ -73,6 +73,16 @@ from app.schemas.schemas import (
     ProductoOfertaOut
 )
 
+from app.schemas.clientes_empleados import (
+    ClienteAdminCreate,
+    ClienteAdminUpdate,
+    ClienteAdminOut,
+    EmpleadoAdminCreate,
+    EmpleadoAdminUpdate,
+    EmpleadoAdminOut,
+    EmpleadoCatalogosOut,
+)
+
 app = FastAPI()
 
 app.add_middleware(
@@ -86,6 +96,8 @@ app.add_middleware(
 app.include_router(caja.router)
 app.include_router(facturas.router)
 app.include_router(tarjetas.router)
+app.include_router(clientes.router)
+app.include_router(empleados.router)
 
 def get_db():
     db = SessionLocal()
@@ -632,6 +644,54 @@ def eliminar_proveedor(id_proveedor: int, db: Session = Depends(get_db)):
     return crud_proveedores.eliminar_proveedor(db, id_proveedor=id_proveedor)
 
 
+# Clientes
+@app.get("/clientes", response_model=list[ClienteAdminOut])
+def listar_clientes(buscar: str | None = None, solo_activos: bool = False, db: Session = Depends(get_db)):
+    return crud_clientes.listar_clientes(db, buscar, solo_activos)
+
+@app.get("/clientes/{id_cliente}", response_model=ClienteAdminOut)
+def obtener_cliente(id_cliente: int, db: Session = Depends(get_db)):
+    return crud_clientes.obtener_cliente(db, id_cliente)
+
+@app.post("/clientes/registro", response_model=ClienteAdminOut, status_code=status.HTTP_201_CREATED)
+def registrar_cliente(data: ClienteAdminCreate, db: Session = Depends(get_db)):
+    return crud_clientes.crear_cliente(db, data)
+
+@app.put("/clientes/{id_cliente}", response_model=ClienteAdminOut)
+def actualizar_cliente(id_cliente: int, data: ClienteAdminUpdate, db: Session = Depends(get_db)):
+    return crud_clientes.actualizar_cliente(db, id_cliente, data)
+
+@app.delete("/clientes/{id_cliente}", response_model=ClienteAdminOut)
+def desactivar_cliente(id_cliente: int, db: Session = Depends(get_db)):
+    return crud_clientes.desactivar_cliente(db, id_cliente)
+
+
+# Empleados
+@app.get("/empleados", response_model=list[EmpleadoAdminOut])
+def listar_empleados(buscar: str | None = None, solo_activos: bool = False, db: Session = Depends(get_db)):
+    return crud_empleados.listar_empleados(db, buscar, solo_activos)
+
+@app.get("/empleados/catalogos", response_model=EmpleadoCatalogosOut)
+def catalogos_empleado(db: Session = Depends(get_db)):
+    return crud_empleados.obtener_catalogos(db)
+
+@app.get("/empleados/{id_empleado}", response_model=EmpleadoAdminOut)
+def obtener_empleado(id_empleado: int, db: Session = Depends(get_db)):
+    return crud_empleados.obtener_empleado(db, id_empleado)
+
+@app.post("/empleados/registro", response_model=EmpleadoAdminOut, status_code=status.HTTP_201_CREATED)
+def registrar_empleado(data: EmpleadoAdminCreate, db: Session = Depends(get_db)):
+    return crud_empleados.crear_empleado(db, data)
+
+@app.put("/empleados/{id_empleado}", response_model=EmpleadoAdminOut)
+def actualizar_empleado(id_empleado: int, data: EmpleadoAdminUpdate, db: Session = Depends(get_db)):
+    return crud_empleados.actualizar_empleado(db, id_empleado, data)
+
+@app.delete("/empleados/{id_empleado}", response_model=EmpleadoAdminOut)
+def desactivar_empleado(id_empleado: int, db: Session = Depends(get_db)):
+    return crud_empleados.desactivar_empleado(db, id_empleado)
+
+
 #Compras
 @app.get("/compras", response_model=list[CompraOut])
 def listar_compras(db: Session = Depends(get_db)):
@@ -703,4 +763,3 @@ def obtener_factura(id_factura: int, db: Session = Depends(get_db)):
             detail="La factura no existe",
         )
     return factura
-
