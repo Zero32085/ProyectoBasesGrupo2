@@ -1,27 +1,67 @@
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
-async function peticion(ruta, metodo, body){
-    const res = await fetch(`${API_URL}${ruta}`, {
+function formatearDetail(detail) {
+    if (typeof detail === "string") {
+        return detail;
+    }
+
+    if (Array.isArray(detail) && detail.length > 0) {
+        const partes = detail
+            .map((err) => {
+                if (typeof err === "string") {
+                    return err;
+                }
+                const msg = (err?.msg || "").replace(/^Value error,\s*/i, "").trim();
+                if (!msg) {
+                    return null;
+                }
+                const ultimoCampo = Array.isArray(err?.loc)
+                    ? err.loc[err.loc.length - 1]
+                    : null;
+                const esCampoReal = ultimoCampo && ultimoCampo !== "body";
+                return esCampoReal ? `${ultimoCampo}: ${msg}` : msg;
+            })
+            .filter(Boolean);
+
+        return partes.length > 0
+            ? partes.join(" | ")
+            : "Ocurrió un error en la solicitud";
+    }
+
+    if (detail && typeof detail === "object") {
+        return detail.msg || detail.message || "Ocurrió un error en la solicitud";
+    }
+
+    return "Ocurrió un error en la solicitud";
+}
+
+async function peticion(ruta, metodo, body) {
+    const opciones = {
         method: metodo,
         headers: {
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
         },
-        body: JSON.stringify(body)
-    });
+    };
 
-    const data = await res.json();
+    if (body !== undefined) {
+        opciones.body = JSON.stringify(body);
+    }
 
-    if(!res.ok){
-        throw new Error(
-            typeof data.detail === "string"
-                ? data.detail
-                : "Ocurrio un error en la solicitud"
-        );
+    const res = await fetch(`${API_URL}${ruta}`, opciones);
+
+    let data = null;
+    try {
+        data = await res.json();
+    } catch {
+        data = null;
+    }
+
+    if (!res.ok) {
+        throw new Error(formatearDetail(data?.detail));
     }
 
     return data;
 }
-
 
 function getDirecciones() {
     return peticion("/ubicaciones/direcciones", "GET");
@@ -43,7 +83,7 @@ export {
     getDirecciones,
     crearDireccion,
     actualizarDireccion,
-    eliminarDireccion
+    eliminarDireccion,
 };
 
 export async function guardarDireccionCliente(idPersona, payloadDireccion) {
@@ -59,7 +99,7 @@ export async function guardarDireccionCliente(idPersona, payloadDireccion) {
         Id_Ciudad: Number(payloadDireccion.Id_Ciudad ?? 1),
         colonia: payloadDireccion.colonia?.trim(),
         referencia: payloadDireccion.referencia?.trim(),
-        estado : payloadDireccion.estado?.trim(),
+        estado: payloadDireccion.estado?.trim(),
     };
 
     if (payloadDireccion.calle && payloadDireccion.calle.trim()) {
@@ -69,25 +109,19 @@ export async function guardarDireccionCliente(idPersona, payloadDireccion) {
     const respuesta = await fetch(`${API_URL}/clientes/direccion?${params.toString()}`, {
         method: "POST",
         headers: {
-        "Content-Type": "application/json",
+            "Content-Type": "application/json",
         },
         body: JSON.stringify(body),
     });
 
+    let errorData = null;
     if (!respuesta.ok) {
-        const errorData = await respuesta.json().catch(() => ({}));
-        let mensajeError = "No se pudo guardar la dirección de envío.";
-
-        if (typeof errorData.detail === "string") {
-        mensajeError = errorData.detail;
-        } else if (Array.isArray(errorData.detail) && errorData.detail.length > 0) {
-        // Errores de validación 422 de FastAPI/Pydantic
-        mensajeError = errorData.detail
-            .map((err) => err.msg || "Dato inválido")
-            .join(", ");
+        try {
+            errorData = await respuesta.json();
+        } catch {
+            errorData = null;
         }
-
-        throw new Error(mensajeError);
+        throw new Error(formatearDetail(errorData?.detail));
     }
 
     return respuesta.json();

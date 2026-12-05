@@ -2,7 +2,7 @@ from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from sqlalchemy import text
-from app.crud import crud, crud_categorias, crud_ofertas, crud_productos, crud_marcas, crud_inventarios, crud_producto_oferta, crud_proveedores, crud_paises, crud_departamentos, crud_ciudades, crud_direcciones, crud_sucursales, crud_compras, crud_monitor_lotes
+from app.crud import crud, crud_categorias, crud_ofertas, crud_productos, crud_marcas, crud_inventarios, crud_producto_oferta, crud_proveedores, crud_paises, crud_departamentos, crud_ciudades, crud_direcciones, crud_sucursales, crud_compras, crud_monitor_lotes, crud_empleados, crud_clientes
 from app.database import SessionLocal, engine
 from app.routers import caja  
 from app.crud import( 
@@ -13,10 +13,11 @@ from app.crud import(
     crud_marcas, 
     crud_inventarios, 
     crud_producto_oferta,
-    crud_direcciones
+    crud_direcciones,
+    crud_facturas
     )
 from app.database import SessionLocal, engine
-from app.routers import caja, facturas  
+from app.routers import caja, facturas, tarjetas, clientes, empleados  
 from app.models.models import Base
 from app.schemas.schemas import (
     AuthResponse,
@@ -74,6 +75,16 @@ from app.schemas.schemas import (
 )
 from app.crud.crud_reportes import obtener_dashboard_gerencial;
 
+from app.schemas.clientes_empleados import (
+    ClienteAdminCreate,
+    ClienteAdminUpdate,
+    ClienteAdminOut,
+    EmpleadoAdminCreate,
+    EmpleadoAdminUpdate,
+    EmpleadoAdminOut,
+    EmpleadoCatalogosOut,
+)
+
 app = FastAPI()
 
 app.add_middleware(
@@ -86,6 +97,9 @@ app.add_middleware(
 
 app.include_router(caja.router)
 app.include_router(facturas.router)
+app.include_router(tarjetas.router)
+app.include_router(clientes.router)
+app.include_router(empleados.router)
 
 def get_db():
     db = SessionLocal()
@@ -230,7 +244,6 @@ def eliminar_categoria(id:int, db:Session = Depends(get_db)):
     crud_categorias.eliminar_categoria(db,id)
 
     return {"mensaje": "Categoria eliminada correctamente"}
-
 
 #ofertas
 @app.get("/ofertas", response_model=list[OfertaOut])
@@ -431,7 +444,6 @@ def eliminar_producto(id:int, db:Session = Depends(get_db)):
 
     return {"mensaje": "Producto eliminado correctamente"}
 
-
 #marcas
 @app.get("/marcas", response_model=list[MarcaOut])
 def listar_marcas(db: Session = Depends(get_db)):
@@ -484,7 +496,6 @@ def actualizar_marca(id: int, data: MarcaUpdate, db: Session = Depends(get_db)):
         estado=marca.estado
     )
 
-
 @app.delete("/marcas/{id}")
 def eliminar_marca(id:int, db:Session = Depends(get_db)):
     marca = crud_marcas.get_marcas_id(db,id)
@@ -530,6 +541,19 @@ def listar_monitor_vencimientos(db: Session = Depends(get_db)):
     return crud_monitor_lotes.monitor_vencimientos(db)
 
 
+#Inventarios
+@app.get("/inventarios", response_model=list[InventarioOut])
+def listar_inventarios(db: Session = Depends(get_db)):
+    return crud_inventarios.get_inventarios(db)
+
+@app.get("/inventarios/vista")
+def listar_vista_inventarios(db: Session = Depends(get_db)):
+    return db.execute(text("""
+        SELECT *
+        FROM vw_inventarios
+        ORDER BY id_inventario ASC
+    """)).mappings().all()
+
 @app.get("/inventarios/{id}", response_model=InventarioOut)
 def listar_inventarios_id(id: int, db: Session = Depends(get_db)):
     inventario = crud_inventarios.get_inventarios_id(db, id)
@@ -544,7 +568,7 @@ def listar_inventarios_id(id: int, db: Session = Depends(get_db)):
 
 @app.post("/inventarios/registro", response_model=InventarioOut)
 def crear_inventario(data: InventarioCreate, db: Session = Depends(get_db)):
-    inventario = crud_inventarios.crear_inventarios(db, data)
+    inventario = crud_inventarios.crear_inventario(db, data)
 
     if not inventario:
         raise HTTPException(
@@ -574,9 +598,22 @@ def actualizar_inventario(id: int, data: InventarioUpdate, db: Session = Depends
         Id_Inventario=inventario.Id_Inventario,
         Id_Producto=inventario.Id_Producto,
         Id_Sucursal=inventario.Id_Sucursal,
-        Id_LoteVencimiento=inventario.Id_LoteVencimiento,
+        Id_lote_vencimiento=inventario.Id_LoteVencimiento,
         stock_actual=inventario.stock_actual
     )
+
+@app.delete("/inventarios/{id}")
+def eliminar_inventario(id:int, db:Session = Depends(get_db)):
+    inventario = crud_inventarios.eliminar_inventario(db,id)
+
+    if not inventario:
+        raise HTTPException(
+            status_code=404,
+            detail="Inventario no encontrado"
+        )
+
+    return {"mensaje": "Inventario eliminado correctamente"}
+
 
 #ProductoOferta
 
@@ -764,6 +801,54 @@ def eliminar_proveedor(id_proveedor: int, db: Session = Depends(get_db)):
     return crud_proveedores.eliminar_proveedor(db, id_proveedor=id_proveedor)
 
 
+# Clientes
+@app.get("/clientes", response_model=list[ClienteAdminOut])
+def listar_clientes(buscar: str | None = None, solo_activos: bool = False, db: Session = Depends(get_db)):
+    return crud_clientes.listar_clientes(db, buscar, solo_activos)
+
+@app.get("/clientes/{id_cliente}", response_model=ClienteAdminOut)
+def obtener_cliente(id_cliente: int, db: Session = Depends(get_db)):
+    return crud_clientes.obtener_cliente(db, id_cliente)
+
+@app.post("/clientes/registro", response_model=ClienteAdminOut, status_code=status.HTTP_201_CREATED)
+def registrar_cliente(data: ClienteAdminCreate, db: Session = Depends(get_db)):
+    return crud_clientes.crear_cliente(db, data)
+
+@app.put("/clientes/{id_cliente}", response_model=ClienteAdminOut)
+def actualizar_cliente(id_cliente: int, data: ClienteAdminUpdate, db: Session = Depends(get_db)):
+    return crud_clientes.actualizar_cliente(db, id_cliente, data)
+
+@app.delete("/clientes/{id_cliente}", response_model=ClienteAdminOut)
+def desactivar_cliente(id_cliente: int, db: Session = Depends(get_db)):
+    return crud_clientes.desactivar_cliente(db, id_cliente)
+
+
+# Empleados
+@app.get("/empleados", response_model=list[EmpleadoAdminOut])
+def listar_empleados(buscar: str | None = None, solo_activos: bool = False, db: Session = Depends(get_db)):
+    return crud_empleados.listar_empleados(db, buscar, solo_activos)
+
+@app.get("/empleados/catalogos", response_model=EmpleadoCatalogosOut)
+def catalogos_empleado(db: Session = Depends(get_db)):
+    return crud_empleados.obtener_catalogos(db)
+
+@app.get("/empleados/{id_empleado}", response_model=EmpleadoAdminOut)
+def obtener_empleado(id_empleado: int, db: Session = Depends(get_db)):
+    return crud_empleados.obtener_empleado(db, id_empleado)
+
+@app.post("/empleados/registro", response_model=EmpleadoAdminOut, status_code=status.HTTP_201_CREATED)
+def registrar_empleado(data: EmpleadoAdminCreate, db: Session = Depends(get_db)):
+    return crud_empleados.crear_empleado(db, data)
+
+@app.put("/empleados/{id_empleado}", response_model=EmpleadoAdminOut)
+def actualizar_empleado(id_empleado: int, data: EmpleadoAdminUpdate, db: Session = Depends(get_db)):
+    return crud_empleados.actualizar_empleado(db, id_empleado, data)
+
+@app.delete("/empleados/{id_empleado}", response_model=EmpleadoAdminOut)
+def desactivar_empleado(id_empleado: int, db: Session = Depends(get_db)):
+    return crud_empleados.desactivar_empleado(db, id_empleado)
+
+
 #Compras
 @app.get("/compras", response_model=list[CompraOut])
 def listar_compras(db: Session = Depends(get_db)):
@@ -827,3 +912,18 @@ def dashboard_gerencial(db: Session = Depends(get_db)):
         return obtener_dashboard_gerencial(db)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error al generar reporte: {str(e)}")
+    
+# Facturas Modulo 5
+@app.get("/facturas")
+def listar_facturas(db: Session = Depends(get_db)):
+    return crud_facturas.listar_facturas(db)
+
+@app.get("/facturas/{id_factura}")
+def obtener_factura(id_factura: int, db: Session = Depends(get_db)):
+    factura = crud_facturas.obtener_factura_completa(db, id_factura)
+    if not factura:
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail="La factura no existe",
+        )
+    return factura

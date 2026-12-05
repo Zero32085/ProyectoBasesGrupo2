@@ -2,7 +2,8 @@ import {useState, useEffect} from "react";
 import {
     crearInventario,
     actualizarInventario,
-    getVistaInventarios
+    getVistaInventarios,
+    eliminarInventario
 } from "../services/inventarioService";
 import {getProductos} from "../services/productosService";
 
@@ -18,7 +19,7 @@ export default function Inventario(){
     const datosIniciales = {
         Id_Producto: "",
         Id_Sucursal: "",
-        Id_lote_vencimiento: "",
+        Id_LoteVencimiento: "",
         stock_actual: ""
     };
 
@@ -57,18 +58,21 @@ export default function Inventario(){
     }
 
     function editarInventario(inventario){
-        setIdInventario(inventario.id_inventario);
+            setIdInventario(inventario.id_inventario ?? inventario.Id_Inventario);
 
-        setFormulario({
-            Id_Producto: inventario.id_producto,
-            Id_Sucursal: inventario.id_sucursal,
-            Id_lote_vencimiento: inventario.id_lote_vencimiento,
-            stock_actual: inventario.stock_actual
-        });
+            setFormulario({
+                Id_Producto: inventario.id_producto ?? inventario.Id_Producto,
+                Id_Sucursal: inventario.id_sucursal ?? inventario.Id_Sucursal,
+                Id_LoteVencimiento:
+                    inventario.id_lote_vencimiento ??
+                    inventario.Id_LoteVencimiento ??
+                    "",
+                stock_actual: inventario.stock_actual
+            });
 
-        setError("");
-        setMostrarFormulario(true);
-    }
+            setError("");
+            setMostrarFormulario(true);
+        }
 
     function cambiarCampo(e){
         setFormulario({
@@ -87,7 +91,7 @@ export default function Inventario(){
                 await crearInventario({
                     Id_Producto: Number(formulario.Id_Producto),
                     Id_Sucursal: Number(formulario.Id_Sucursal),
-                    Id_lote_vencimiento: Number(formulario.Id_lote_vencimiento),
+                    Id_LoteVencimiento: Number(formulario.Id_LoteVencimiento),
                     stock_actual: Number(formulario.stock_actual)
                 });
 
@@ -100,6 +104,23 @@ export default function Inventario(){
             }
 
             setMostrarFormulario(false);
+            await cargarInventarios();
+
+        }catch(error){
+            setError(error.message);
+        }
+    }
+
+
+    async function borrarInventario(id){
+        setError("");
+
+        if(!window.confirm("¿Está seguro de eliminar este inventario?")){
+            return;
+        }
+
+        try{
+            await eliminarInventario(id);
             await cargarInventarios();
 
         }catch(error){
@@ -181,8 +202,8 @@ export default function Inventario(){
                     <label>Lote de vencimiento</label>
                     <input
                         type="number"
-                        name="Id_lote_vencimiento"
-                        value={formulario.Id_lote_vencimiento}
+                        name="Id_LoteVencimiento"
+                        value={formulario.Id_LoteVencimiento}
                         onChange={cambiarCampo}
                         disabled={idInventario !== null}
                         min={1}
@@ -250,6 +271,12 @@ export default function Inventario(){
                                         onClick={() => editarInventario(inventario)}
                                     >
                                         Editar
+                                    </button>
+                                    <button
+                                        className="admin-btn-eliminar"
+                                        onClick={() => borrarInventario(inventario.id_inventario)}
+                                    >
+                                        Eliminar
                                     </button>
                                 </td>
                             </tr>

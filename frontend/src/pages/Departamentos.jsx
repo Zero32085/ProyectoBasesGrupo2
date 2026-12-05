@@ -130,7 +130,7 @@ export default function Departamentos() {
     setActivoDepartamento(departamento.estado ?? 1);
 
     setCargandoEdicion(false);
-    window.scrollTo({top: 0, behavior:"smooth"});
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function EliminarDepartamento(departamento) {
@@ -193,76 +193,103 @@ export default function Departamentos() {
       {!mostrarFormulario && errorMsg && <p className="admin-error">{errorMsg}</p>}
 
       {mostrarFormulario && (
-        <form className="admin-formulario" onSubmit={guardarDepartamento}>
-          <h3>
-            {cargandoEdicion
-              ? "Cargando departamento..."
-              : editandoId !== null
-              ? "Editar departamento"
-              : "Nuevo departamento"}
-          </h3>
-
-          <label htmlFor="pais-departamento">* Pais</label>
-          <select
-            id="pais-departamento"
-            value={idPais}
-            onChange={(e) => setIdPais(e.target.value)}
-            required
+        <div
+          onClick={cancelarFormulario}
+          style={{
+            position: "fixed",
+            inset: 0,
+            backgroundColor: "rgba(0, 0, 0, 0.5)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 1000,
+            padding: "16px",
+            overflowY: "auto",
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              backgroundColor: "#fff",
+              borderRadius: "8px",
+              padding: "24px",
+              width: "100%",
+              maxWidth: "900px",
+              maxHeight: "90vh",
+              overflowY: "auto",
+            }}
           >
-            <option value="">Seleccione un pais</option>
-            {paisesActivos.map((pais) => (
-              <option key={pais.Id_Pais} value={pais.Id_Pais}>
-                {pais.nombre} ({pais.codigo_iso})
-              </option>
-            ))}
-          </select>
+            <form className="admin-formulario" onSubmit={guardarDepartamento}>
+              <h3>
+                {cargandoEdicion
+                  ? "Cargando departamento..."
+                  : editandoId !== null
+                  ? "Editar departamento"
+                  : "Nuevo departamento"}
+              </h3>
 
-          <label htmlFor="nombre-departamento">* Nombre del Departamento, Estado o Provincia</label>
-          <input
-            id="nombre-departamento"
-            type="text"
-            value={nombreDepartamento}
-            onChange={(e) => setNombreDepartamento(e.target.value)}
-            placeholder="Ej: Francisco Morazan"
-            required
-          />
+              <label htmlFor="pais-departamento">* Pais</label>
+              <select
+                id="pais-departamento"
+                value={idPais}
+                onChange={(e) => setIdPais(e.target.value)}
+                required
+              >
+                <option value="">Seleccione un pais</option>
+                {paisesActivos.map((pais) => (
+                  <option key={pais.Id_Pais} value={pais.Id_Pais}>
+                    {pais.nombre} ({pais.codigo_iso})
+                  </option>
+                ))}
+              </select>
 
-          <label htmlFor="estado-departamento">* Estado</label>
-          <select
-            id="estado-departamento"
-            value={activoDepartamento}
-            onChange={(e) => setActivoDepartamento(Number(e.target.value))}
-            required
-          >
-            <option value={1}>Activo</option>
-            <option value={0}>Inactivo</option>
-          </select>
+              <label htmlFor="nombre-departamento">* Nombre del Departamento, Estado o Provincia</label>
+              <input
+                id="nombre-departamento"
+                type="text"
+                value={nombreDepartamento}
+                onChange={(e) => setNombreDepartamento(e.target.value)}
+                placeholder="Ej: Francisco Morazan"
+                required
+              />
 
-          {mensaje && <p>{mensaje}</p>}
-          {errorMsg && <p className="admin-error">{errorMsg}</p>}
+              <label htmlFor="estado-departamento">* Estado</label>
+              <select
+                id="estado-departamento"
+                value={activoDepartamento}
+                onChange={(e) => setActivoDepartamento(Number(e.target.value))}
+                required
+              >
+                <option value={1}>Activo</option>
+                <option value={0}>Inactivo</option>
+              </select>
 
-          <div className="admin-formulario-botones">
-            <button
-              type="submit"
-              className="admin-btn-nuevo"
-              disabled={enviando || cargandoEdicion}
-            >
-              {enviando
-                ? "Guardando..."
-                : editandoId !== null
-                ? "Actualizar"
-                : "Guardar"}
-            </button>
+              {errorMsg && <p className="admin-error">{errorMsg}</p>}
 
-            <button
-              type="button"
-              className="admin-btn-cancelar"
-              onClick={cancelarFormulario}
-            >
-              Cancelar
-            </button>
+              <div className="admin-formulario-botones">
+                <button
+                  type="submit"
+                  className="admin-btn-nuevo"
+                  disabled={enviando || cargandoEdicion}
+                >
+                  {enviando
+                    ? "Guardando..."
+                    : editandoId !== null
+                    ? "Actualizar"
+                    : "Guardar"}
+                </button>
+
+                <button
+                  type="button"
+                  className="admin-btn-cancelar"
+                  onClick={cancelarFormulario}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
           </div>
-        </form>
+        </div>
       )}
 
       <div className="admin-tabla-contenedor">

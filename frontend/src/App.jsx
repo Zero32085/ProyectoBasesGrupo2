@@ -1,69 +1,87 @@
-import {useState} from "react";
+import { useState } from "react";
 import TiendaClientes from "./pages/TiendaClientes";
 import Login from "./pages/Login";
 import PanelAdmin from "./pages/PanelAdmin";
+import PanelEmpleado from "./pages/PanelEmpleado";
 import AperturaCaja from "./pages/AperturaCaja";
 import ArqueoCierre from "./pages/ArqueoCierre";
-import PanelEmpleado from "./pages/PanelEmpleado";
 import PuntoVenta from "./pages/PuntoVenta";
-
 import BotonLogin from "./components/BotonLogin";
+import TicketFactura from "./pages/TicketFactura";
 
 export default function App() {
-
   const [usuarioActivo, setUsuarioActivo] = useState(null);
-  const [vista,setVista] = useState("tienda")
+  const [vista, setVista] = useState("tienda");
   const [sesionCaja, setSesionCaja] = useState(null);
   const [mostrandoApertura, setMostrandoApertura] = useState(false);
   const [mostrandoArqueo, setMostrandoArqueo] = useState(false);
   const [mostrarPOS, setMostrandoPOS] = useState(false);
   
+  const [mostrandoTicket, setMostrandoTicket] = useState(false);
 
-  const manejarLoginExitoso = (datosUsuario) =>{
-  
+  const manejarLoginExitoso = (datosUsuario) => {
     setUsuarioActivo(datosUsuario);
-    if(datosUsuario.rol === "cliente"){
+    if (datosUsuario.rol === "cliente") {
       setVista("tienda");
-    }else if(datosUsuario.rol_empleado.toLowerCase() === "administrador"){
+    } else if (datosUsuario.rol_empleado.toLowerCase() === "administrador") {
       setVista("admin");
     }
   };
-  
-  const abrirLogin = () =>{
-    setVista("login")
-  }
-  
-  const cerrarSesion = () =>{
+
+  const abrirLogin = () => {
+    setVista("login");
+  };
+
+  const cerrarSesion = () => {
     setUsuarioActivo(null);
     setSesionCaja(null);
     setMostrandoApertura(false);
     setMostrandoPOS(false);
+    setMostrandoArqueo(false);
+    setMostrandoTicket(false);
     setVista("tienda");
   };
 
-  if(!usuarioActivo && vista === "login"){
-      return <Login onLoginSuccess={manejarLoginExitoso}/>
-  }
-
-
-if(vista === "admin" && usuarioActivo?.rol_empleado.toLowerCase() === "administrador"){
-    return(
-        <PanelAdmin onCerrarSesion={cerrarSesion}/>
-    );
-}
-
-if (!usuarioActivo || usuarioActivo.rol === "cliente") {
+  if (mostrandoTicket) {
     return (
-      <TiendaClientes
-        usuarioActivo={usuarioActivo}
-        onAbrirLogin={abrirLogin}
-        onCerrarSesion={cerrarSesion}
-      />
+      <div>
+        <button
+          type="button"
+          className="no-print"
+          onClick={() => setMostrandoTicket(false)}
+        >
+          ← Volver
+        </button>
+        <TicketFactura />
+      </div>
     );
   }
 
-if (!sesionCaja) {
-  return (
+  if (!usuarioActivo && vista === "login") {
+    return <Login onLoginSuccess={manejarLoginExitoso} />;
+  }
+
+  if (
+    vista === "admin" &&
+    usuarioActivo?.rol_empleado.toLowerCase() === "administrador"
+  ) {
+    return <PanelAdmin onCerrarSesion={cerrarSesion} />;
+  }
+
+  if (!usuarioActivo || usuarioActivo.rol === "cliente") {
+    return (
+      <>
+        <TiendaClientes
+          usuarioActivo={usuarioActivo}
+          onAbrirLogin={abrirLogin}
+          onCerrarSesion={cerrarSesion}
+        />
+      </>
+    );
+  }
+
+  if (!sesionCaja) {
+    return (
       <AperturaCaja
         usuario={usuarioActivo}
         onCajaAbierta={setSesionCaja}
@@ -73,16 +91,16 @@ if (!sesionCaja) {
   }
 
   if (mostrandoApertura) {
-      return (
-          <AperturaCaja
-              usuario={usuarioActivo}
-              onCajaAbierta={(datosCaja) => {
-                  setSesionCaja(datosCaja);
-                  setMostrandoApertura(false);
-              }}
-              onCerrarSesion={cerrarSesion}
-          />
-      );
+    return (
+      <AperturaCaja
+        usuario={usuarioActivo}
+        onCajaAbierta={(datosCaja) => {
+          setSesionCaja(datosCaja);
+          setMostrandoApertura(false);
+        }}
+        onCerrarSesion={cerrarSesion}
+      />
+    );
   }
 
   if (mostrandoArqueo) {
@@ -92,7 +110,7 @@ if (!sesionCaja) {
         sesionCaja={sesionCaja}
         onVolver={() => setMostrandoArqueo(false)}
         onCajaCerrada={() => {
-          setSesionCaja(null);        // vuelve a la pantalla de apertura
+          setSesionCaja(null); // vuelve a la pantalla de apertura
           setMostrandoArqueo(false);
         }}
       />
