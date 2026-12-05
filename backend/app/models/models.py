@@ -444,11 +444,12 @@ class Oferta(Base):
 
 
 class ProductoOferta(Base):
-    __tablename__ = "productosofertas"
+    __tablename__ = "productos_ofertas"
 
     Id_ProductosOfertas = Column("id_productosofertas", Integer, primary_key=True, nullable=False)
     Id_Productos = Column("id_productos", Integer, ForeignKey("productos.id_producto"), nullable=False)
     Id_Oferta = Column("id_oferta", Integer, ForeignKey("ofertas.id_oferta"), nullable=False)
+    estado = Column(Integer, nullable=False, default=1, server_default="1")
 
     producto = relationship("Producto")
     oferta = relationship("Oferta")
