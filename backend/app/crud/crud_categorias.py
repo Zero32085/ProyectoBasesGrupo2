@@ -50,10 +50,16 @@ def actualizar_categoria (db:Session, id:int, data:CategoriaUpdate) -> Categoria
 
     return cat
     
+def eliminar_categoria(db:Session, id:int) -> bool | None:
+    cat = get_categoria_id(db,id)
 
+    if cat is None:
+        return None
 
+    db.delete(cat)
+    db.commit()
 
-    
+    return True
 
 
 

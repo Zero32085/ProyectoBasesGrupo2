@@ -56,3 +56,14 @@ def actualizar_producto_oferta(db: Session, id: int, data: ProductoOfertaUpdate)
     db.commit()
     db.refresh(prod)
     return prod
+
+def eliminar_producto_oferta(db:Session, id: int) -> bool | None:
+    prod = get_productos_ofertas_id(db, id)
+
+    if prod is None:
+        return None
+
+    db.delete(prod)
+    db.commit()
+
+    return True

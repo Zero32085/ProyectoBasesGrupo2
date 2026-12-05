@@ -9,6 +9,11 @@ import Ciudades from "./Ciudades";
 import Direcciones from "./Direcciones";
 import Sucursales from "./Sucursales";
 import Compras from "./Compras";
+import ProductosOfertas from "./ProductosOfertas";
+import Ofertas from "./Ofertas";
+import Marcas from "./Marcas";
+import MonitorLotes from "./MonitorLotes";
+import DashboardGerencial from "./DashboardGerencial";
 import "./PanelAdmin.css";
 
 export default function PanelAdmin({onCerrarSesion}){
@@ -23,6 +28,10 @@ export default function PanelAdmin({onCerrarSesion}){
                 <p>Administrador</p>
 
                 <nav>
+                    <button onClick={() => setPagina("dashboard_gerencial")}>
+                        Dashboard Gerencial
+                    </button>
+
                     <button onClick={() => setPagina("inicio")}>
                         Inicio
                     </button>
@@ -31,12 +40,28 @@ export default function PanelAdmin({onCerrarSesion}){
                         Productos
                     </button>
 
+                    <button onClick={() => setPagina("ofertas")}>
+                        Ofertas
+                    </button>
+
+                    <button onClick={() => setPagina("productos_ofertas")}>
+                        Productos en oferta
+                    </button>
+
                     <button onClick={() => setPagina("inventario")}>
                         Inventario
                     </button>
 
+                    <button onClick={() => setPagina("monitor_lotes")}>
+                        Monitor de lotes
+                    </button>
+
                     <button onClick={() => setPagina("compras")}>
                         Compras
+                    </button>
+
+                    <button onClick={() => setPagina("marcas")}>
+                        Marcas
                     </button>
 
                     <button onClick={() => setPagina("categorias")}>
@@ -83,9 +108,27 @@ export default function PanelAdmin({onCerrarSesion}){
                         <div className="admin-tarjetas">
 
                             <button className="admin-tarjeta"
+                                onClick={() => setPagina("dashboard_gerencial")}>
+                                <h3>Dashboard Gerencial</h3>
+                                <p>Visualizar métricas y reportes</p>
+                            </button>
+
+                            <button className="admin-tarjeta"
                                 onClick={() => setPagina("productos")}>
                                 <h3>Productos</h3>
                                 <p>Administrar productos</p>
+                            </button>
+
+                            <button className="admin-tarjeta"
+                                onClick={() => setPagina("ofertas")}>
+                                <h3>Ofertas</h3>
+                                <p>Administrar ofertas</p>
+                            </button>
+
+                            <button className="admin-tarjeta"
+                                onClick={() => setPagina("productos_ofertas")}>
+                                <h3>Productos en oferta</h3>
+                                <p>Administrar productos en oferta</p>
                             </button>
 
                             <button className="admin-tarjeta"
@@ -95,9 +138,21 @@ export default function PanelAdmin({onCerrarSesion}){
                             </button>
 
                             <button className="admin-tarjeta"
+                                onClick={() => setPagina("monitor_lotes")}>
+                                <h3>Monitor de lotes</h3>
+                                <p>Consultar lotes proximos a vencer</p>
+                            </button>
+
+                            <button className="admin-tarjeta"
                                 onClick={() => setPagina("compras")}>
                                 <h3>Compras</h3>
                                 <p>Realizar y Gestionar Compras</p>
+                            </button>
+
+                            <button className="admin-tarjeta"
+                                onClick={() => setPagina("marcas")}>
+                                <h3>Marcas</h3>
+                                <p>Administrar marcas</p>
                             </button>
 
                             <button className="admin-tarjeta"
@@ -145,24 +200,34 @@ export default function PanelAdmin({onCerrarSesion}){
                     </>
                 )}
 
+                {pagina === "dashboard_gerencial" && <DashboardGerencial/>}
+                
                 {pagina === "productos" && <Productos/>}
 
+                {pagina === "productos_ofertas" && <ProductosOfertas/>}
+
+                {pagina === "ofertas" && <Ofertas/>}
+
                 {pagina === "inventario" && <Inventario/>}
+
+                {pagina === "monitor_lotes" && <MonitorLotes/>}
 
                 {pagina === "compras" && <Compras/>}
 
                 {pagina === "categorias" && <Categorias/>}
 
+                {pagina === "marcas" && <Marcas/>}
+
                 {pagina === "proveedores" && <Proveedores/>}
-                
+
                 {pagina === "direcciones" && <Direcciones/>}
-                
+
                 {pagina === "sucursales" && <Sucursales/>}
-                
+
                 {pagina === "ciudades" && <Ciudades/>}
 
                 {pagina === "departamentos" && <Departamentos/>}
-                
+
                 {pagina === "paises" && <Paises/>}
 
             </main>

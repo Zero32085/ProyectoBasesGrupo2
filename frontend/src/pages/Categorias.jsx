@@ -2,7 +2,8 @@ import {useState, useEffect} from "react";
 import {
     getCategorias,
     crearCategoria,
-    actualizarCategoria
+    actualizarCategoria,
+    eliminarCategoria
 } from "../services/categoriasService";
 
 export default function Categorias(){
@@ -81,6 +82,22 @@ export default function Categorias(){
             }
 
             setMostrarFormulario(false);
+            await cargarCategorias();
+
+        }catch(error){
+            setError(error.message);
+        }
+    }
+
+    async function borrarCategoria(id){
+        setError("");
+
+        if(!window.confirm("¿Está seguro de eliminar esta categoría?")){
+            return;
+        }
+
+        try{
+            await eliminarCategoria(id);
             await cargarCategorias();
 
         }catch(error){
@@ -209,6 +226,13 @@ export default function Categorias(){
                                 >
                                     Editar
                                 </button>
+
+                                <button
+                                    className="admin-btn-eliminar"
+                                    onClick={() => borrarCategoria(categoria.Id_Categoria)}
+                                >
+                                    Eliminar
+                                 </button>
                             </td>
                         </tr>
                     ))}

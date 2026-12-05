@@ -38,9 +38,14 @@ function getVistaInventarios(){
     return peticion("/inventarios/vista", "GET");
 }
 
+function getMonitorVencimientos(){
+    return peticion("/inventarios/monitorvencimientos", "GET");
+}
+
 export {
     getInventarios,
     crearInventario,
     actualizarInventario,
-    getVistaInventarios
+    getVistaInventarios,
+    getMonitorVencimientos
 };

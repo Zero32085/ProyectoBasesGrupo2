@@ -2,7 +2,7 @@ from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from sqlalchemy import text
-from app.crud import crud, crud_categorias, crud_ofertas, crud_productos, crud_marcas, crud_inventarios, crud_producto_oferta, crud_proveedores, crud_paises, crud_departamentos, crud_ciudades, crud_direcciones, crud_sucursales, crud_compras
+from app.crud import crud, crud_categorias, crud_ofertas, crud_productos, crud_marcas, crud_inventarios, crud_producto_oferta, crud_proveedores, crud_paises, crud_departamentos, crud_ciudades, crud_direcciones, crud_sucursales, crud_compras, crud_monitor_lotes
 from app.database import SessionLocal, engine
 from app.routers import caja  
 from app.crud import( 
@@ -72,6 +72,7 @@ from app.schemas.schemas import (
     CompraDetalleRespuestaOut,
     ProductoOfertaOut
 )
+from app.crud.crud_reportes import obtener_dashboard_gerencial;
 
 app = FastAPI()
 
@@ -205,6 +206,32 @@ def actualizar_categoria (id:int, data: CategoriaUpdate, db:Session=Depends(get_
         estado=categoria.estado
     )
 
+@app.delete("/categorias/{id}")
+def eliminar_categoria(id:int, db:Session = Depends(get_db)):
+    categoria = crud_categorias.get_categoria_id(db,id)
+
+    if not categoria:
+        raise HTTPException(
+            status_code=404,
+            detail="Categoria no encontrada"
+        )
+
+    cantidad = db.execute(
+        text("SELECT COUNT(*) FROM productos WHERE id_categoria = :id"),
+        {"id": id}
+    ).scalar()
+
+    if cantidad > 0:
+        raise HTTPException(
+            status_code=409,
+            detail="No se puede eliminar la categoria porque tiene productos asociados"
+        )
+
+    crud_categorias.eliminar_categoria(db,id)
+
+    return {"mensaje": "Categoria eliminada correctamente"}
+
+
 #ofertas
 @app.get("/ofertas", response_model=list[OfertaOut])
 def listar_ofertas(db: Session = Depends(get_db)):
@@ -224,7 +251,7 @@ def listar_ofertas_id(id:int,db:Session = Depends (get_db)):
 
 @app.post("/ofertas/registro", response_model=OfertaOut)
 def crear_Oferta(data: OfertaCreate, db:Session = Depends(get_db)):
-    oferta = crud_ofertas.crear_ofertas(db, data)
+    oferta = crud_ofertas.crear_oferta(db, data)
     
     if not oferta:
         raise HTTPException(
@@ -260,6 +287,32 @@ def actualizar_Oferta (id:int, data: OfertaUpdate, db:Session=Depends(get_db)):
         estado= oferta.estado
     )
 
+@app.delete("/ofertas/{id}")
+def eliminar_oferta(id:int, db:Session = Depends(get_db)):
+    oferta = crud_ofertas.get_ofertas_id(db,id)
+
+    if not oferta:
+        raise HTTPException(
+            status_code=404,
+            detail="Oferta no encontrada"
+        )
+
+    cantidad = db.execute(
+        text("SELECT COUNT(*) FROM productosofertas WHERE id_oferta = :id"),
+        {"id": id}
+    ).scalar()
+
+    if cantidad > 0:
+        raise HTTPException(
+            status_code=409,
+            detail="No se puede eliminar la oferta porque tiene productos asociados"
+        )
+
+    crud_ofertas.eliminar_oferta(db,id)
+
+    return {"mensaje": "Oferta eliminada correctamente"}
+
+
 #productos
 @app.get("/productos", response_model=list[ProductoOut])
 def listar_productos(db: Session = Depends(get_db)):
@@ -273,8 +326,6 @@ def listar_vista_productos(db: Session = Depends(get_db)):
         FROM vw_productos
         ORDER BY estado DESC, id_producto ASC
     """)).mappings().all()
-
-#productos
 
 @app.get("/productos/{id}", response_model=ProductoOut)
 def listar_productos_id(id: int, db: Session = Depends(get_db)):
@@ -340,6 +391,47 @@ def actualizar_producto (id:int, data: ProductoUpdate, db:Session=Depends(get_db
         estado=producto.estado
     )
 
+@app.delete("/productos/{id}")
+def eliminar_producto(id:int, db:Session = Depends(get_db)):
+    producto = crud_productos.get_producto_id(db,id)
+
+    if not producto:
+        raise HTTPException(
+            status_code=404,
+            detail="Producto no encontrado"
+        )
+
+    inventarios = db.execute(
+        text("SELECT COUNT(*) FROM inventarios WHERE id_producto = :id"),
+        {"id": id}
+    ).scalar()
+
+    ofertas = db.execute(
+        text("SELECT COUNT(*) FROM productosofertas WHERE id_productos = :id"),
+        {"id": id}
+    ).scalar()
+
+    compras = db.execute(
+        text("SELECT COUNT(*) FROM detalle_compras WHERE id_producto = :id"),
+        {"id": id}
+    ).scalar()
+
+    facturas = db.execute(
+        text("SELECT COUNT(*) FROM detalle_facturas WHERE id_producto = :id"),
+        {"id": id}
+    ).scalar()
+
+    if inventarios > 0 or ofertas > 0 or compras > 0 or facturas > 0:
+        raise HTTPException(
+            status_code=409,
+            detail="No se puede eliminar el producto porque tiene registros asociados"
+        )
+
+    crud_productos.eliminar_producto(db,id)
+
+    return {"mensaje": "Producto eliminado correctamente"}
+
+
 #marcas
 @app.get("/marcas", response_model=list[MarcaOut])
 def listar_marcas(db: Session = Depends(get_db)):
@@ -359,7 +451,7 @@ def listar_marcas_id(id: int, db: Session = Depends(get_db)):
 
 @app.post("/marcas/registro", response_model=MarcaOut)
 def crear_marca(data: MarcaCreate, db: Session = Depends(get_db)):
-    marca = crud_marcas.crear_marcas(db, data)
+    marca = crud_marcas.crear_marca(db, data)
 
     if not marca:
         raise HTTPException(
@@ -377,7 +469,7 @@ def crear_marca(data: MarcaCreate, db: Session = Depends(get_db)):
 
 @app.put("/marcas/{id}", response_model=MarcaOut)
 def actualizar_marca(id: int, data: MarcaUpdate, db: Session = Depends(get_db)):
-    marca = crud_marcas.actualizar_Marcas(db, id, data)
+    marca = crud_marcas.actualizar_marca(db, id, data)
 
     if not marca:
         raise HTTPException(
@@ -392,6 +484,32 @@ def actualizar_marca(id: int, data: MarcaUpdate, db: Session = Depends(get_db)):
         estado=marca.estado
     )
 
+
+@app.delete("/marcas/{id}")
+def eliminar_marca(id:int, db:Session = Depends(get_db)):
+    marca = crud_marcas.get_marcas_id(db,id)
+
+    if not marca:
+        raise HTTPException(
+            status_code=404,
+            detail="Marca no encontrada"
+        )
+
+    cantidad = db.execute(
+        text("SELECT COUNT(*) FROM productos WHERE id_marca = :id"),
+        {"id": id}
+    ).scalar()
+
+    if cantidad > 0:
+        raise HTTPException(
+            status_code=409,
+            detail="No se puede eliminar la marca porque tiene productos asociados"
+        )
+
+    crud_marcas.eliminar_marca(db,id)
+
+    return {"mensaje": "Marca eliminada correctamente"}
+
 #Inventarios
 @app.get("/inventarios", response_model=list[InventarioOut])
 def listar_inventarios(db: Session = Depends(get_db)):
@@ -404,6 +522,13 @@ def listar_vista_inventarios(db: Session = Depends(get_db)):
         FROM vw_inventarios
         ORDER BY id_inventario ASC
     """)).mappings().all()
+
+# MonitorLotes
+
+@app.get("/inventarios/monitorvencimientos")
+def listar_monitor_vencimientos(db: Session = Depends(get_db)):
+    return crud_monitor_lotes.monitor_vencimientos(db)
+
 
 @app.get("/inventarios/{id}", response_model=InventarioOut)
 def listar_inventarios_id(id: int, db: Session = Depends(get_db)):
@@ -431,7 +556,7 @@ def crear_inventario(data: InventarioCreate, db: Session = Depends(get_db)):
         Id_Inventario=inventario.Id_Inventario,
         Id_Producto=inventario.Id_Producto,
         Id_Sucursal=inventario.Id_Sucursal,
-        Id_lote_vencimiento=inventario.Id_lote_vencimiento,
+        Id_lote_vencimiento=inventario.Id_LoteVencimiento,
         stock_actual=inventario.stock_actual
     )
 
@@ -449,16 +574,23 @@ def actualizar_inventario(id: int, data: InventarioUpdate, db: Session = Depends
         Id_Inventario=inventario.Id_Inventario,
         Id_Producto=inventario.Id_Producto,
         Id_Sucursal=inventario.Id_Sucursal,
-        Id_lote_vencimiento=inventario.Id_lote_vencimiento,
+        Id_LoteVencimiento=inventario.Id_LoteVencimiento,
         stock_actual=inventario.stock_actual
     )
-
 
 #ProductoOferta
 
 @app.get("/productosofertas", response_model=list[ProductoOfertaOut])
 def listar_productos_ofertas(db: Session = Depends(get_db)):
     return crud_producto_oferta.get_productos_ofertas(db)
+
+@app.get("/productosofertas/vista")
+def listar_vista_productos_ofertas(db: Session = Depends(get_db)):
+    return db.execute(text("""
+        SELECT *
+        FROM vw_productos_ofertas
+        ORDER BY id_productosofertas ASC
+    """)).mappings().all()
 
 @app.get("/productosofertas/{id}", response_model=ProductoOfertaOut)
 def listar_productos_ofertas_id(id: int, db: Session = Depends(get_db)):
@@ -504,6 +636,18 @@ def actualizar_producto_oferta(id: int, data: ProductoOfertaUpdate, db: Session 
         Id_Productos=producto_oferta.Id_Productos,
         Id_Oferta=producto_oferta.Id_Oferta
     )
+
+@app.delete("/productosofertas/{id}")
+def eliminar_producto_oferta(id:int, db:Session = Depends(get_db)):
+    producto_oferta = crud_producto_oferta.eliminar_producto_oferta(db,id)
+
+    if not producto_oferta:
+        raise HTTPException(
+            status_code=404,
+            detail="Producto oferta no encontrado"
+        )
+
+    return {"mensaje": "Producto oferta eliminado correctamente"}
 
 
 # Paises
@@ -676,3 +820,10 @@ def guardar_direccion_cliente(
         "Id_Direccion": resultado["Id_Direccion"],
         "direccion": DireccionOut.model_validate(dir_obj),
     }
+
+@app.get("/reportes/dashboard-gerencial")
+def dashboard_gerencial(db: Session = Depends(get_db)):
+    try:
+        return obtener_dashboard_gerencial(db)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al generar reporte: {str(e)}")
