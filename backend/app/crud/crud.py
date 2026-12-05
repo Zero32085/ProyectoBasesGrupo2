@@ -81,8 +81,8 @@ def registrar_cliente(db: Session, data: RegistroClientesData) -> Persona | None
     if get_persona_por_correo(db, correo_limpio):
         return None
 
-    dni_limpio = data.dni.strip().upper()
-    if db.query(Persona).filter(Persona.dni == dni_limpio).first():
+    dni_limpio = data.dni.strip().upper() if data.dni and data.dni.strip() else None
+    if dni_limpio and db.query(Persona).filter(Persona.dni == dni_limpio).first():
         return None
 
     rtn_limpio = data.rtn.strip() if data.rtn else None

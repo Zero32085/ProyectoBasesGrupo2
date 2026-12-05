@@ -84,7 +84,7 @@ SELECT
     p.nombre AS producto,
     o.nombre AS oferta,
     o.porcentaje_descuento
-FROM ProductosOfertas po
+FROM productos_ofertas po
 INNER JOIN Productos p
     ON po.Id_Productos = p.Id_Producto
 INNER JOIN Ofertas o
