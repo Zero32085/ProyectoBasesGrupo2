@@ -7,12 +7,14 @@ import {
     eliminarProducto
 } from "../services/productosService";
 import {getCategorias} from "../services/categoriasService";
+import {getSucursales} from "../services/sucursalesService";
 
 export default function Productos(){
 
     const [productos, setProductos] = useState([]);
     const [categorias, setCategorias] = useState([]);
     const [marcas, setMarcas] = useState([]);
+    const [sucursales, setSucursales] = useState([]);
     const [busqueda, setBusqueda] = useState("");
     const [error, setError] = useState("");
     const [mostrarFormulario, setMostrarFormulario] = useState(false);
@@ -40,6 +42,7 @@ export default function Productos(){
             setProductos(await getVistaProductos());
             setCategorias(await getCategorias());
             setMarcas(await getMarcas());
+            setSucursales(await getSucursales());
         }catch(error){
             setError(error.message);
         }
@@ -170,10 +173,12 @@ export default function Productos(){
             )}
 
             {mostrarFormulario && (
-                <form
-                    className="admin-formulario admin-formulario-amplio"
-                    onSubmit={guardarProducto}
-                >
+                    
+                <div className="admin-modal">
+                    <form
+                        className="admin-formulario admin-formulario-amplio"
+                        onSubmit={guardarProducto}
+                    >
                     <h3>
                         {idProducto === null
                             ? "Nuevo producto"
@@ -184,14 +189,23 @@ export default function Productos(){
 
                         <div>
                             <label>Sucursal</label>
-                            <input
-                                type="number"
+                            <select
                                 name="Id_Sucursal"
                                 value={formulario.Id_Sucursal}
                                 onChange={cambiarCampo}
-                                min={1}
                                 required
-                            />
+                            >
+                                <option value="">Seleccione una sucursal</option>
+
+                                {sucursales.map(sucursal => (
+                                    <option
+                                        key={sucursal.Id_Sucursal}
+                                        value={sucursal.Id_Sucursal}
+                                    >
+                                        {sucursal.nombre_sucursal}
+                                    </option>
+                                ))}
+                            </select>
                         </div>
 
                         <div>
@@ -382,6 +396,7 @@ export default function Productos(){
                         </button>
                     </div>
                 </form>
+                </div>
             )}
 
             <div className="admin-tabla-contenedor">
@@ -393,6 +408,7 @@ export default function Productos(){
                             <th>Nombre</th>
                             <th>Categoría</th>
                             <th>Marca</th>
+                            <th>Sucursal</th>
                             <th>Precio</th>
                             <th>Costo</th>
                             <th>Estado</th>
@@ -408,6 +424,7 @@ export default function Productos(){
                                 <td>{producto.nombre}</td>
                                 <td>{producto.categoria}</td>
                                 <td>{producto.marca}</td>
+                                <td>{producto.sucursal}</td>
 
                                 <td>
                                     L. {Number(producto.precio).toFixed(2)}

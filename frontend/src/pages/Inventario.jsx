@@ -6,11 +6,13 @@ import {
     eliminarInventario
 } from "../services/inventarioService";
 import {getProductos} from "../services/productosService";
+import {getSucursales} from "../services/sucursalesService";
 
 export default function Inventario(){
 
     const [inventarios, setInventarios] = useState([]);
     const [productos, setProductos] = useState([]);
+    const [sucursales, setSucursales] = useState([]);
     const [busqueda, setBusqueda] = useState("");
     const [error, setError] = useState("");
     const [mostrarFormulario, setMostrarFormulario] = useState(false);
@@ -19,7 +21,7 @@ export default function Inventario(){
     const datosIniciales = {
         Id_Producto: "",
         Id_Sucursal: "",
-        Id_lote_vencimiento: "",
+        Id_LoteVencimiento: "",
         stock_actual: ""
     };
 
@@ -29,6 +31,7 @@ export default function Inventario(){
         try{
             setInventarios(await getVistaInventarios());
             setProductos(await getProductos());
+            setSucursales(await getSucursales());
         }catch(error){
             setError(error.message);
         }
@@ -58,18 +61,21 @@ export default function Inventario(){
     }
 
     function editarInventario(inventario){
-        setIdInventario(inventario.id_inventario);
+            setIdInventario(inventario.id_inventario ?? inventario.Id_Inventario);
 
-        setFormulario({
-            Id_Producto: inventario.id_producto,
-            Id_Sucursal: inventario.id_sucursal,
-            Id_lote_vencimiento: inventario.id_lote_vencimiento,
-            stock_actual: inventario.stock_actual
-        });
+            setFormulario({
+                Id_Producto: inventario.id_producto ?? inventario.Id_Producto,
+                Id_Sucursal: inventario.id_sucursal ?? inventario.Id_Sucursal,
+                Id_LoteVencimiento:
+                    inventario.id_lote_vencimiento ??
+                    inventario.Id_LoteVencimiento ??
+                    "",
+                stock_actual: inventario.stock_actual
+            });
 
-        setError("");
-        setMostrarFormulario(true);
-    }
+            setError("");
+            setMostrarFormulario(true);
+        }
 
     function cambiarCampo(e){
         setFormulario({
@@ -88,7 +94,7 @@ export default function Inventario(){
                 await crearInventario({
                     Id_Producto: Number(formulario.Id_Producto),
                     Id_Sucursal: Number(formulario.Id_Sucursal),
-                    Id_lote_vencimiento: Number(formulario.Id_lote_vencimiento),
+                    Id_LoteVencimiento: Number(formulario.Id_LoteVencimiento),
                     stock_actual: Number(formulario.stock_actual)
                 });
 
@@ -150,9 +156,17 @@ export default function Inventario(){
             )}
 
             {mostrarFormulario && (
+                <div
+                    className="admin-modal"
+                    onClick={() => {
+                        setMostrarFormulario(false);
+                        setError("");
+                    }}
+                >
                 <form
                     className="admin-formulario"
                     onSubmit={guardarInventario}
+                    onClick={(e) => e.stopPropagation()}
                 >
                     <h3>
                         {idInventario === null
@@ -186,21 +200,30 @@ export default function Inventario(){
                     </select>
 
                     <label>Sucursal</label>
-                    <input
-                        type="number"
+                    <select
                         name="Id_Sucursal"
                         value={formulario.Id_Sucursal}
                         onChange={cambiarCampo}
                         disabled={idInventario !== null}
-                        min={1}
                         required
-                    />
+                    >
+                        <option value="">Seleccione una sucursal</option>
+
+                        {sucursales.map(sucursal => (
+                            <option
+                                key={sucursal.Id_Sucursal}
+                                value={sucursal.Id_Sucursal}
+                            >
+                                {sucursal.nombre_sucursal}
+                            </option>
+                        ))}
+                    </select>
 
                     <label>Lote de vencimiento</label>
                     <input
                         type="number"
-                        name="Id_lote_vencimiento"
-                        value={formulario.Id_lote_vencimiento}
+                        name="Id_LoteVencimiento"
+                        value={formulario.Id_LoteVencimiento}
                         onChange={cambiarCampo}
                         disabled={idInventario !== null}
                         min={1}
@@ -238,6 +261,7 @@ export default function Inventario(){
                         </button>
                     </div>
                 </form>
+                </div>
             )}
 
             <div className="admin-tabla-contenedor">

@@ -189,7 +189,7 @@ export default function Direcciones() {
     setActivoDireccion(direccion.estado ?? 1);
 
     setCargandoEdicion(false);
-    window.scrollTo({top: 0, behavior:"smooth"});
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function EliminarDireccion(direccion) {
@@ -259,110 +259,119 @@ export default function Direcciones() {
       {!mostrarFormulario && errorMsg && <p className="admin-error">{errorMsg}</p>}
 
       {mostrarFormulario && (
-        <form className="admin-formulario" onSubmit={guardarDireccion}>
-          <h3>
-            {cargandoEdicion
-              ? "Cargando direccion..."
-              : editandoId !== null
-              ? "Editar direccion"
-              : "Nueva direccion"}
-          </h3>
+              <div
+                className="admin-modal"
+                onClick={cancelarFormulario}
+              >
+                  <form
+                    className="admin-formulario"
+                    onSubmit={guardarDireccion}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+              <h3>
+                {cargandoEdicion
+                  ? "Cargando direccion..."
+                  : editandoId !== null
+                  ? "Editar direccion"
+                  : "Nueva direccion"}
+              </h3>
 
-          <label htmlFor="pais-direccion">* Pais</label>
-          <select
-            id="pais-direccion"
-            value={idPais}
-            onChange={manejarCambioPais}
-            required
-          >
-            <option value="">Seleccione un pais</option>
-            {paisesActivos.map((pais) => (
-              <option key={pais.Id_Pais} value={pais.Id_Pais}>
-                {pais.nombre} ({pais.codigo_iso})
-              </option>
-            ))}
-          </select>
+              <label htmlFor="pais-direccion">* Pais</label>
+              <select
+                id="pais-direccion"
+                value={idPais}
+                onChange={manejarCambioPais}
+                required
+              >
+                <option value="">Seleccione un pais</option>
+                {paisesActivos.map((pais) => (
+                  <option key={pais.Id_Pais} value={pais.Id_Pais}>
+                    {pais.nombre} ({pais.codigo_iso})
+                  </option>
+                ))}
+              </select>
 
-          <label htmlFor="departamento-direccion">* Departamento, Estado o Provincia</label>
-          <select
-            id="departamento-direccion"
-            value={idDepartamento}
-            onChange={manejarCambioDepartamento}
-            disabled={!idPais}
-            required
-          >
-            <option value="">
-              {idPais ? "Seleccione un departamento" : "Primero seleccione un pais"}
-            </option>
-            {departamentosFiltrados.map((dep) => (
-              <option key={dep.Id_Departamento} value={dep.Id_Departamento}>
-                {dep.nombre}
-              </option>
-            ))}
-          </select>
+              <label htmlFor="departamento-direccion">* Departamento, Estado o Provincia</label>
+              <select
+                id="departamento-direccion"
+                value={idDepartamento}
+                onChange={manejarCambioDepartamento}
+                disabled={!idPais}
+                required
+              >
+                <option value="">
+                  {idPais ? "Seleccione un departamento" : "Primero seleccione un pais"}
+                </option>
+                {departamentosFiltrados.map((dep) => (
+                  <option key={dep.Id_Departamento} value={dep.Id_Departamento}>
+                    {dep.nombre}
+                  </option>
+                ))}
+              </select>
 
-          <label htmlFor="ciudad-direccion">* Ciudad</label>
-          <select
-            id="ciudad-direccion"
-            value={idCiudad}
-            onChange={(e) => setIdCiudad(e.target.value)}
-            disabled={!idDepartamento}
-            required
-          >
-            <option value="">
-              {idDepartamento ? "Seleccione una ciudad" : "Primero seleccione un departamento"}
-            </option>
-            {ciudadesFiltradasPorDep.map((ciu) => (
-              <option key={ciu.Id_Ciudad} value={ciu.Id_Ciudad}>
-                {ciu.nombre}
-              </option>
-            ))}
-          </select>
+              <label htmlFor="ciudad-direccion">* Ciudad</label>
+              <select
+                id="ciudad-direccion"
+                value={idCiudad}
+                onChange={(e) => setIdCiudad(e.target.value)}
+                disabled={!idDepartamento}
+                required
+              >
+                <option value="">
+                  {idDepartamento ? "Seleccione una ciudad" : "Primero seleccione un departamento"}
+                </option>
+                {ciudadesFiltradasPorDep.map((ciu) => (
+                  <option key={ciu.Id_Ciudad} value={ciu.Id_Ciudad}>
+                    {ciu.nombre}
+                  </option>
+                ))}
+              </select>
 
-          <label htmlFor="colonia-direccion">* Nombre de Colonia, Barrio o Residencial</label>
-          <input
-            id="colonia-direccion"
-            type="text"
-            value={colonia}
-            onChange={(e) => setColonia(e.target.value)}
-            placeholder="Ej: Colonia Miraflores, Residencial Las Uvas"
-            required
-          />
+              <label htmlFor="colonia-direccion">* Nombre de Colonia, Barrio o Residencial</label>
+              <input
+                id="colonia-direccion"
+                type="text"
+                value={colonia}
+                onChange={(e) => setColonia(e.target.value)}
+                placeholder="Ej: Colonia Miraflores, Residencial Las Uvas"
+                required
+              />
 
-          <label htmlFor="estado-direccion">* Estado</label>
-          <select
-            id="estado-direccion"
-            value={activoDireccion}
-            onChange={(e) => setActivoDireccion(Number(e.target.value))}
-          >
-            <option value={1}>Activo</option>
-            <option value={0}>Inactivo</option>
-          </select>
+              <label htmlFor="estado-direccion">* Estado</label>
+              <select
+                id="estado-direccion"
+                value={activoDireccion}
+                onChange={(e) => setActivoDireccion(Number(e.target.value))}
+              >
+                <option value={1}>Activo</option>
+                <option value={0}>Inactivo</option>
+              </select>
 
-          {errorMsg && <p className="admin-error">{errorMsg}</p>}
+              {errorMsg && <p className="admin-error">{errorMsg}</p>}
 
-          <div className="admin-formulario-botones">
-            <button
-              type="submit"
-              className="admin-btn-nuevo"
-              disabled={enviando || cargandoEdicion}
-            >
-              {enviando
-                ? "Guardando..."
-                : editandoId !== null
-                ? "Actualizar"
-                : "Guardar"}
-            </button>
+              <div className="admin-formulario-botones">
+                <button
+                  type="submit"
+                  className="admin-btn-nuevo"
+                  disabled={enviando || cargandoEdicion}
+                >
+                  {enviando
+                    ? "Guardando..."
+                    : editandoId !== null
+                    ? "Actualizar"
+                    : "Guardar"}
+                </button>
 
-            <button
-              type="button"
-              className="admin-btn-cancelar"
-              onClick={cancelarFormulario}
-            >
-              Cancelar
-            </button>
+                <button
+                  type="button"
+                  className="admin-btn-cancelar"
+                  onClick={cancelarFormulario}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
           </div>
-        </form>
       )}
 
       <div className="admin-tabla-contenedor">
@@ -399,7 +408,7 @@ export default function Direcciones() {
                     </button>
                     <button
                       type="button"
-                      className="admin-btn-cancelar"
+                      className="admin-btn-eliminar"
                       disabled={eliminandoId === item.Id_Direccion}
                       onClick={() => EliminarDireccion(item)}
                     >
@@ -412,7 +421,7 @@ export default function Direcciones() {
 
             {direccionesFiltradas.length === 0 && (
               <tr>
-                <td colSpan={6}>No se encontraron registros.</td>
+                <td colSpan={7}>No se encontraron registros.</td>
               </tr>
             )}
           </tbody>

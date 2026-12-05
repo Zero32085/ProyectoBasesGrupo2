@@ -330,167 +330,176 @@ export default function Sucursales() {
       )}
 
       {mostrarFormulario && (
-        <form className="admin-formulario" onSubmit={guardarSucursal}>
-          <h3>
-            {cargandoEdicion
-              ? "Cargando sucursal..."
-              : editandoId !== null
-              ? "Editar sucursal"
-              : "Nueva sucursal"}
-          </h3>
+              <div
+                className="admin-modal"
+                onClick={cancelarFormulario}
+              >
+                  <form
+                    className="admin-formulario"
+                    onSubmit={guardarSucursal}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+              <h3>
+                {cargandoEdicion
+                  ? "Cargando sucursal..."
+                  : editandoId !== null
+                  ? "Editar sucursal"
+                  : "Nueva sucursal"}
+              </h3>
 
-          <label htmlFor="nombre-sucursal">* Nombre de sucursal</label>
-          <input
-            id="nombre-sucursal"
-            type="text"
-            maxLength={50}
-            value={nombreSucursal}
-            onChange={(e) => setNombreSucursal(e.target.value)}
-            placeholder="Ej: Sucursal Centro"
-            required
-          />
+              <label htmlFor="nombre-sucursal">* Nombre de sucursal</label>
+              <input
+                id="nombre-sucursal"
+                type="text"
+                maxLength={50}
+                value={nombreSucursal}
+                onChange={(e) => setNombreSucursal(e.target.value)}
+                placeholder="Ej: Sucursal Centro"
+                required
+              />
 
-          <label htmlFor="telefono-sucursal">* Telefono</label>
-          <input
-            id="telefono-sucursal"
-            type="text"
-            maxLength={20}
-            value={telefono}
-            onChange={(e) => setTelefono(e.target.value)}
-            placeholder="Ej: 2232-0000"
-            required
-          />
+              <label htmlFor="telefono-sucursal">* Telefono</label>
+              <input
+                id="telefono-sucursal"
+                type="text"
+                maxLength={20}
+                value={telefono}
+                onChange={(e) => setTelefono(e.target.value)}
+                placeholder="Ej: 2232-0000"
+                required
+              />
 
-          <label htmlFor="pais-sucursal">* Pais</label>
-          <select
-            id="pais-sucursal"
-            value={idPais}
-            onChange={manejarCambioPais}
-            required
-          >
-            <option value="">Seleccione un pais</option>
-            {paisesActivos.map((pais) => (
-              <option key={pais.Id_Pais} value={pais.Id_Pais}>
-                {pais.nombre} ({pais.codigo_iso})
-              </option>
-            ))}
-          </select>
+              <label htmlFor="pais-sucursal">* Pais</label>
+              <select
+                id="pais-sucursal"
+                value={idPais}
+                onChange={manejarCambioPais}
+                required
+              >
+                <option value="">Seleccione un pais</option>
+                {paisesActivos.map((pais) => (
+                  <option key={pais.Id_Pais} value={pais.Id_Pais}>
+                    {pais.nombre} ({pais.codigo_iso})
+                  </option>
+                ))}
+              </select>
 
-          <label htmlFor="departamento-sucursal">* Departamento, Estado o Provincia</label>
-          <select
-            id="departamento-sucursal"
-            value={idDepartamento}
-            onChange={manejarCambioDepartamento}
-            disabled={!idPais}
-            required
-          >
-            <option value="">
-              {idPais
-                ? "Seleccione un departamento"
-                : "Primero seleccione un pais"}
-            </option>
-            {departamentosFiltrados.map((dep) => (
-              <option key={dep.Id_Departamento} value={dep.Id_Departamento}>
-                {dep.nombre}
-              </option>
-            ))}
-          </select>
+              <label htmlFor="departamento-sucursal">* Departamento, Estado o Provincia</label>
+              <select
+                id="departamento-sucursal"
+                value={idDepartamento}
+                onChange={manejarCambioDepartamento}
+                disabled={!idPais}
+                required
+              >
+                <option value="">
+                  {idPais
+                    ? "Seleccione un departamento"
+                    : "Primero seleccione un pais"}
+                </option>
+                {departamentosFiltrados.map((dep) => (
+                  <option key={dep.Id_Departamento} value={dep.Id_Departamento}>
+                    {dep.nombre}
+                  </option>
+                ))}
+              </select>
 
-          <label htmlFor="ciudad-sucursal">* Ciudad</label>
-          <select
-            id="ciudad-sucursal"
-            value={idCiudad}
-            onChange={manejarCambioCiudad}
-            disabled={!idDepartamento}
-            required
-          >
-            <option value="">
-              {idDepartamento
-                ? "Seleccione una ciudad"
-                : "Primero seleccione un departamento"}
-            </option>
-            {ciudadesFiltradas.map((ciu) => (
-              <option key={ciu.Id_Ciudad} value={ciu.Id_Ciudad}>
-                {ciu.nombre}
-              </option>
-            ))}
-          </select>
+              <label htmlFor="ciudad-sucursal">* Ciudad</label>
+              <select
+                id="ciudad-sucursal"
+                value={idCiudad}
+                onChange={manejarCambioCiudad}
+                disabled={!idDepartamento}
+                required
+              >
+                <option value="">
+                  {idDepartamento
+                    ? "Seleccione una ciudad"
+                    : "Primero seleccione un departamento"}
+                </option>
+                {ciudadesFiltradas.map((ciu) => (
+                  <option key={ciu.Id_Ciudad} value={ciu.Id_Ciudad}>
+                    {ciu.nombre}
+                  </option>
+                ))}
+              </select>
 
-          <label htmlFor="direccion-sucursal">* Direccion (Colonia / Barrio)</label>
-          <select
-            id="direccion-sucursal"
-            value={idDireccion}
-            onChange={manejarCambioDireccion}
-            disabled={!idCiudad}
-            required
-          >
-            <option value="">
-              {idCiudad
-                ? "Seleccione una direccion"
-                : "Primero seleccione una ciudad"}
-            </option>
-            {direccionesFiltradasSelect.map((dir) => (
-              <option key={dir.Id_Direccion} value={dir.Id_Direccion}>
-                {dir.colonia}
-              </option>
-            ))}
-          </select>
+              <label htmlFor="direccion-sucursal">* Direccion (Colonia / Barrio)</label>
+              <select
+                id="direccion-sucursal"
+                value={idDireccion}
+                onChange={manejarCambioDireccion}
+                disabled={!idCiudad}
+                required
+              >
+                <option value="">
+                  {idCiudad
+                    ? "Seleccione una direccion"
+                    : "Primero seleccione una ciudad"}
+                </option>
+                {direccionesFiltradasSelect.map((dir) => (
+                  <option key={dir.Id_Direccion} value={dir.Id_Direccion}>
+                    {dir.colonia}
+                  </option>
+                ))}
+              </select>
 
-          <label htmlFor="calle-sucursal">Calle</label>
-          <input
-            id="calle-sucursal"
-            type="text"
-            maxLength={50}
-            value={calle}
-            onChange={(e) => setCalle(e.target.value)}
-            placeholder="Ej: Calle 5"
-          />
+              <label htmlFor="calle-sucursal">Calle</label>
+              <input
+                id="calle-sucursal"
+                type="text"
+                maxLength={50}
+                value={calle}
+                onChange={(e) => setCalle(e.target.value)}
+                placeholder="Ej: Calle 5"
+              />
 
-          <label htmlFor="referencia-sucursal">* Referencia</label>
-          <input
-            id="referencia-sucursal"
-            type="text"
-            maxLength={200}
-            value={referencia}
-            onChange={(e) => setReferencia(e.target.value)}
-            placeholder="Ej: Frente a plaza comercial"
-            required
-          />
+              <label htmlFor="referencia-sucursal">* Referencia</label>
+              <input
+                id="referencia-sucursal"
+                type="text"
+                maxLength={200}
+                value={referencia}
+                onChange={(e) => setReferencia(e.target.value)}
+                placeholder="Ej: Frente a plaza comercial"
+                required
+              />
 
-          <label htmlFor="estado-sucursal">* Estado</label>
-          <select
-            id="estado-sucursal"
-            value={estado}
-            onChange={(e) => setEstado(Number(e.target.value))}
-          >
-            <option value={1}>Activo</option>
-            <option value={0}>Inactivo</option>
-          </select>
+              <label htmlFor="estado-sucursal">* Estado</label>
+              <select
+                id="estado-sucursal"
+                value={estado}
+                onChange={(e) => setEstado(Number(e.target.value))}
+              >
+                <option value={1}>Activo</option>
+                <option value={0}>Inactivo</option>
+              </select>
 
-          {errorMsg && <p className="admin-error">{errorMsg}</p>}
+              {errorMsg && <p className="admin-error">{errorMsg}</p>}
 
-          <div className="admin-formulario-botones">
-            <button
-              type="submit"
-              className="admin-btn-nuevo"
-              disabled={enviando || cargandoEdicion}
-            >
-              {enviando
-                ? "Guardando..."
-                : editandoId !== null
-                ? "Actualizar"
-                : "Guardar"}
-            </button>
+              <div className="admin-formulario-botones">
+                <button
+                  type="submit"
+                  className="admin-btn-nuevo"
+                  disabled={enviando || cargandoEdicion}
+                >
+                  {enviando
+                    ? "Guardando..."
+                    : editandoId !== null
+                    ? "Actualizar"
+                    : "Guardar"}
+                </button>
 
-            <button
-              type="button"
-              className="admin-btn-cancelar"
-              onClick={cancelarFormulario}
-            >
-              Cancelar
-            </button>
+                <button
+                  type="button"
+                  className="admin-btn-cancelar"
+                  onClick={cancelarFormulario}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
           </div>
-        </form>
       )}
 
       <div className="admin-tabla-contenedor">
@@ -537,7 +546,7 @@ export default function Sucursales() {
                     </button>
                     <button
                       type="button"
-                      className="admin-btn-cancelar"
+                      className="admin-btn-eliminar"
                       disabled={eliminandoId === item.Id_Sucursal}
                       onClick={() => EliminarSucursal(item)}
                     >

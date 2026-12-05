@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
 import {
-        getPaises,
-      crearPais,
-      actualizarPais,
-      eliminarPais
+  getPaises,
+  crearPais,
+  actualizarPais,
+  eliminarPais,
 } from "../services/paisesService";
-
 
 export default function Paises() {
   const [nombrePais, setNombrePais] = useState("");
@@ -13,7 +12,6 @@ export default function Paises() {
   const [monedaPais, setMonedaPais] = useState("");
   const [activoPais, setActivoPais] = useState(1);
 
-  // Leer y buscar
   const [paises, setPaises] = useState([]);
   const [busqueda, setBusqueda] = useState("");
   const [mostrarFormulario, setMostrarFormulario] = useState(false);
@@ -26,7 +24,6 @@ export default function Paises() {
   const [errorMsg, setErrorMsg] = useState("");
   const [enviando, setEnviando] = useState(false);
 
-  // Listar Paises
   async function cargarPaises(esActivo = () => true) {
     try {
       if (esActivo()) {
@@ -47,7 +44,6 @@ export default function Paises() {
     };
   }, []);
 
-  // Limpiar campos
   function limpiarCamposPaises() {
     setEditandoId(null);
     setNombrePais("");
@@ -74,11 +70,10 @@ export default function Paises() {
     setMensaje("");
     setErrorMsg("");
 
-    if(codigoIso.length !== 2){
-      setErrorMsg("Debe ingresar un codigo Iso de exactamente 2 caracteres")
+    if (codigoIso.length !== 2) {
+      setErrorMsg("Debe ingresar un codigo Iso de exactamente 2 caracteres");
       return;
     }
-
 
     const datosPais = {
       nombre: nombrePais.trim(),
@@ -91,10 +86,9 @@ export default function Paises() {
 
     setEnviando(true);
     try {
-
-      if(!esEdicion){
+      if (!esEdicion) {
         await crearPais(datosPais);
-      }else{
+      } else {
         await actualizarPais(editandoId, datosPais);
       }
 
@@ -108,7 +102,6 @@ export default function Paises() {
     }
   };
 
-  // Edicion
   async function iniciarEdicion(pais) {
     setMensaje("");
     setErrorMsg("");
@@ -122,10 +115,9 @@ export default function Paises() {
     setActivoPais(pais.estado ?? 1);
 
     setCargandoEdicion(false);
-    window.scrollTo({top: 0, behavior:"smooth"});
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  // Eliminar
   async function EliminarPais(pais) {
     const confirmado = window.confirm(
       `¿Seguro que deseas eliminar permanentemente a "${pais.nombre}" (Codigo ISO: ${pais.codigo_iso})? Esta accion no se puede deshacer.`
@@ -137,7 +129,6 @@ export default function Paises() {
     setEliminandoId(pais.Id_Pais);
 
     try {
-
       await eliminarPais(pais.Id_Pais);
 
       if (editandoId === pais.Id_Pais) {
@@ -186,86 +177,91 @@ export default function Paises() {
 
       {mensaje && <p>{mensaje}</p>}
       {!mostrarFormulario && errorMsg && <p className="admin-error">{errorMsg}</p>}
+
       {mostrarFormulario && (
-        <form className="admin-formulario" onSubmit={guardarPais}>
-          <h3>
-            {cargandoEdicion
-              ? "Cargando pais..."
-              : editandoId !== null
-              ? "Editar pais"
-              : "Nuevo pais"}
-          </h3>
+              <div
+                className="admin-modal"
+                onClick={cancelarFormulario}
+              >
+                  <form
+                    className="admin-formulario"
+                    onSubmit={guardarPais}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+              <h3>
+                {cargandoEdicion
+                  ? "Cargando pais..."
+                  : editandoId !== null
+                  ? "Editar pais"
+                  : "Nuevo pais"}
+              </h3>
 
-          <label htmlFor="nombre-pais">* Nombre del Pais</label>
-          <input
-            id="nombre-pais"
-            type="text"
-            value={nombrePais}
-            onChange={(e) => setNombrePais(e.target.value)}
-            placeholder="Ej: Honduras"
-            required
-          />
+              <label htmlFor="nombre-pais">* Nombre del Pais</label>
+              <input
+                id="nombre-pais"
+                type="text"
+                value={nombrePais}
+                onChange={(e) => setNombrePais(e.target.value)}
+                placeholder="Ej: Honduras"
+                required
+              />
 
-          <label htmlFor="codigoIso-pais">* Codigo ISO</label>
-          <input
-            id="rtn-prov"
-            type="text"
-            value={codigoIso}
-            onChange={(e) => setCodigoIso(e.target.value)}
-            placeholder="Ej: HN"
-            required
-          />
+              <label htmlFor="codigoIso-pais">* Codigo ISO</label>
+              <input
+                id="codigoIso-pais"
+                type="text"
+                value={codigoIso}
+                onChange={(e) => setCodigoIso(e.target.value)}
+                placeholder="Ej: HN"
+                required
+              />
 
-          <label htmlFor="moneda-pais">* Moneda</label>
-          <input
-            id="moneda-pais"
-            type="text"
-            value={monedaPais}
-            onChange={(e) => setMonedaPais(e.target.value)}
-            placeholder="Ej: Lempira"
-            required
-          />
+              <label htmlFor="moneda-pais">* Moneda</label>
+              <input
+                id="moneda-pais"
+                type="text"
+                value={monedaPais}
+                onChange={(e) => setMonedaPais(e.target.value)}
+                placeholder="Ej: Lempira"
+                required
+              />
 
-          <label htmlFor="estado-pais">* Estado</label>
-          <select
-            id="estado-pais"
-            value={activoPais}
-            onChange={(e) => setActivoPais(Number(e.target.value))}
-            required
-          >
-            <option value={1}>Activo</option>
-            <option value={0}>Inactivo</option>
-          </select>
+              <label htmlFor="estado-pais">* Estado</label>
+              <select
+                id="estado-pais"
+                value={activoPais}
+                onChange={(e) => setActivoPais(Number(e.target.value))}
+                required
+              >
+                <option value={1}>Activo</option>
+                <option value={0}>Inactivo</option>
+              </select>
 
-          
-      {mensaje && <p>{mensaje}</p>}
-      {errorMsg && <p className="admin-error">{errorMsg}</p>}
+              {errorMsg && <p className="admin-error">{errorMsg}</p>}
 
-          <div className="admin-formulario-botones">
-            <button
-              type="submit"
-              className="admin-btn-nuevo"
-              disabled={enviando || cargandoEdicion}
-            >
-              {enviando
-                ? "Guardando..."
-                : editandoId !== null
-                ? "Actualizar"
-                : "Guardar"}
-            </button>
+              <div className="admin-formulario-botones">
+                <button
+                  type="submit"
+                  className="admin-btn-nuevo"
+                  disabled={enviando || cargandoEdicion}
+                >
+                  {enviando
+                    ? "Guardando..."
+                    : editandoId !== null
+                    ? "Actualizar"
+                    : "Guardar"}
+                </button>
 
-            <button
-              type="button"
-              className="admin-btn-cancelar"
-              onClick={cancelarFormulario}
-            >
-              Cancelar
-            </button>
-
-
-
+                <button
+                  type="button"
+                  className="admin-btn-cancelar"
+                  onClick={cancelarFormulario}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
           </div>
-        </form>
       )}
 
       <div className="admin-tabla-contenedor">
@@ -300,7 +296,7 @@ export default function Paises() {
                     </button>
                     <button
                       type="button"
-                      className="admin-btn-cancelar"
+                      className="admin-btn-eliminar"
                       disabled={eliminandoId === pais.Id_Pais}
                       onClick={() => EliminarPais(pais)}
                     >

@@ -1,7 +1,8 @@
 import unicodedata
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
-
+from pathlib import Path
+from sqlalchemy import text
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
@@ -61,8 +62,8 @@ def calcular_edad(fecha_nacimiento):
 
     return (
         hoy.year
-        - fecha_nacimiento.year
-        - (
+- fecha_nacimiento.year
+- (
             (hoy.month, hoy.day)
             < (fecha_nacimiento.month, fecha_nacimiento.day)
         )
@@ -119,10 +120,17 @@ def registrar_factura(db: Session, data: FacturaCreate):
             )
 
         # 2. Verificar empleado y cliente.
-        empleado = db.query(Empleado).filter(
-            Empleado.Id_Empleado == data.Id_Empleado,
-            Empleado.Id_Sucursal == data.Id_Sucursal
-        ).first()
+        empleado = (
+            db.query(Empleado)
+            .filter(Empleado.codigo_empleado == "WEB001")
+            .first()
+        )
+
+        if not empleado:
+            empleado = db.query(Empleado).filter(
+                Empleado.Id_Empleado == data.Id_Empleado,
+                Empleado.Id_Sucursal == data.Id_Sucursal
+            ).first()
 
         if not empleado:
             raise HTTPException(
@@ -131,25 +139,26 @@ def registrar_factura(db: Session, data: FacturaCreate):
             )
 
         # Verificar que el empleado tenga una sesión de caja abierta
-        # en la sucursal donde está realizando la venta.
-        sesion_abierta = (
-            db.query(SesionCaja)
-            .join(Caja, SesionCaja.Id_Caja == Caja.Id_Caja)
-            .filter(
-                SesionCaja.Id_Empleado == data.Id_Empleado,
-                SesionCaja.estado == 1,
-                SesionCaja.fecha_cierre.is_(None),
-                Caja.Id_Sucursal == data.Id_Sucursal
+        # en la sucursal donde está realizando la venta (excepto tienda en línea WEB001).
+        if empleado.codigo_empleado != "WEB001":
+            sesion_abierta = (
+                db.query(SesionCaja)
+                .join(Caja, SesionCaja.Id_Caja == Caja.Id_Caja)
+                .filter(
+                    SesionCaja.Id_Empleado == empleado.Id_Empleado,
+                    SesionCaja.estado == 1,
+                    SesionCaja.fecha_cierre.is_(None),
+                    Caja.Id_Sucursal == data.Id_Sucursal
+                )
+                .with_for_update()
+                .first()
             )
-            .with_for_update()
-            .first()
-        )
 
-        if not sesion_abierta:
-            raise HTTPException(
-                status_code=409,
-                detail="No puedes registrar la venta porque no tienes una sesión de caja abierta en esta sucursal."
-            )
+            if not sesion_abierta:
+                raise HTTPException(
+                    status_code=409,
+                    detail="No puedes registrar la venta porque no tienes una sesión de caja abierta en esta sucursal."
+                )
 
         cliente = db.query(Cliente).filter(
             Cliente.Id_Cliente == data.Id_Cliente
@@ -305,7 +314,7 @@ def registrar_factura(db: Session, data: FacturaCreate):
                 db.query(Inventario)
                 .join(
                     LoteVencimiento,
-                    Inventario.Id_lote_vencimiento
+                    Inventario.Id_LoteVencimiento
                     == LoteVencimiento.Id_LoteVencimiento
                 )
                 .filter(
@@ -346,7 +355,7 @@ def registrar_factura(db: Session, data: FacturaCreate):
         factura = Factura(
             Id_Sucursal=data.Id_Sucursal,
             Id_Cliente=data.Id_Cliente,
-            Id_Empleado=data.Id_Empleado,
+            Id_Empleado=empleado.Id_Empleado,
             Id_autorizacion_sar=data.Id_autorizacion_sar,
             numero_factura=numero_factura,
             cai=autorizacion.cai,
@@ -401,3 +410,61 @@ def registrar_factura(db: Session, data: FacturaCreate):
     except Exception:
         db.rollback()
         raise
+
+
+def cargar_consultas_sql() -> dict[str, str]:
+    ruta_sql = Path(__file__).resolve().parents[3] / "database" / "consultas_avanzadas.sql"
+    contenido = ruta_sql.read_text(encoding="utf-8")
+
+    consultas: dict[str, str] = {}
+    nombre_actual: str | None = None
+    lineas_actuales: list[str] = []
+
+    for linea in contenido.splitlines():
+        linea_limpia = linea.strip()
+        if linea_limpia.startswith("--nombre:"):
+            if nombre_actual:
+                consultas[nombre_actual] = "\n".join(lineas_actuales).strip()
+            nombre_actual = linea_limpia.replace("--nombre:", "", 1).strip()
+            lineas_actuales = []
+        elif nombre_actual is not None:
+            lineas_actuales.append(linea)
+
+    if nombre_actual:
+        consultas[nombre_actual] = "\n".join(lineas_actuales).strip()
+
+    return consultas
+
+
+CONSULTAS = cargar_consultas_sql()
+
+
+def listar_facturas(db: Session) -> list[dict]:
+    filas = db.execute(text(CONSULTAS["Listado_de_Facturas"])).mappings().all()
+    return [dict(fila) for fila in filas]
+
+
+def obtener_factura_completa(db: Session, id_factura: int) -> dict | None:
+    encabezado = (
+        db.execute(
+            text(CONSULTAS["Encabezado_de_la_Factura"]),
+            {"id_factura": id_factura},
+        )
+        .mappings()
+        .first()
+    )
+    if not encabezado:
+        return None
+
+    items = (
+        db.execute(
+            text(CONSULTAS["Detalle_de_Factura"]),
+            {"id_factura": id_factura},
+        )
+        .mappings()
+        .all()
+    )
+
+    resultado = dict(encabezado)
+    resultado["items"] = [dict(item) for item in items]
+    return resultado

@@ -8,6 +8,7 @@ SELECT
     p.Id_Producto,
     p.Id_Sucursal,
     p.Id_Categoria,
+    s.nombre_sucursal AS sucursal,
     p.Id_Marca,
     p.cod_barra,
     p.nombre,
@@ -27,6 +28,7 @@ INNER JOIN Marcas m
     ON p.Id_Marca = m.Id_Marca
 INNER JOIN Sucursales s
     ON p.Id_Sucursal = s.Id_Sucursal;
+
 
 CREATE VIEW vw_inventarios AS
 SELECT
@@ -93,3 +95,116 @@ INNER JOIN Ofertas o
     ON po.Id_Oferta = o.Id_Oferta;
 
 ALTER TABLE direcciones ADD estado INT NOT NULL DEFAULT 1
+
+--nombre: Listado_de_Facturas
+SELECT
+    f.id_factura,
+    f.numero_factura,
+    f.cai,
+    f.fecha_emision,
+    f.subtotal_exento,
+    f.subtotal_gravado_15,
+    f.subtotal_gravado_18,
+    f.isv_15,
+    f.isv_18,
+    f.impuesto_total,
+    f.descuento_total,
+    f.total_pagar,
+    f.estado,
+    s.nombre_sucursal,
+    COALESCE(
+        NULLIF(TRIM(CONCAT_WS(' ',
+        pr.primer_nombre,
+        pr.segundo_nombre,
+        pr.primer_apellido,
+        pr.segundo_apellido)),''),
+        cl.razon_social,
+        'Consumidor Final'
+    ) As cliente_nombre
+From facturas AS f
+JOIN sucursales AS s 
+ON s.id_sucursal = f.id_sucursal
+LEFT JOIN clientes AS cl
+ON cl.id_cliente = f.id_cliente
+LEFT JOIN personas AS pr
+ON pr.id_persona = cl.id_persona
+ORDER BY f.id_factura ASC;
+
+--nombre: Encabezado_de_la_Factura
+SELECT
+    f.id_factura,
+    f.id_sucursal,
+    f.id_cliente,
+    f.id_empleado,
+    f.id_autorizacion_sar,
+    f.numero_factura,
+    f.cai,
+    f.fecha_emision,
+    f.subtotal_exento,
+    f.subtotal_gravado_15,
+    f.subtotal_gravado_18,
+    f.isv_15,
+    f.isv_18,
+    f.impuesto_total,
+    f.descuento_total,
+    f.total_pagar,
+    f.numero_orden_compra_exenta,
+    f.numero_constancia_registro_exonerado,
+    f.estado,
+    s.nombre_sucursal,
+    s.telefono AS telefono_sucursal,
+    asa.fecha_limite_emision,
+    asa.rango_inicial,
+    asa.rango_final,
+    cl.rtn AS cliente_rtn,
+    cl.razon_social,
+    pr.dni AS cliente_dni,
+    COALESCE(
+        NULLIF(TRIM(CONCAT_WS(' ',
+        pr.primer_nombre,
+        pr.segundo_nombre,
+        pr.primer_apellido,
+        pr.segundo_apellido)),''),
+        cl.razon_social,
+        'Consumidor Final'
+    ) As cliente_nombre,
+    mp.nombre AS metodo_pago,
+    pf.monto_pagado,
+    pf.referencia_transaccion,
+    ta.final_tarjeta,
+    ta.marca AS marca_tarjeta
+FROM facturas AS f
+JOIN sucursales AS s
+ON s.id_sucursal = f.id_sucursal
+JOIN autorizaciones_sar AS asa
+ON asa.id_autorizacion_sar = f.id_autorizacion_sar
+LEFT JOIN clientes AS cl
+ON cl.id_cliente = f.id_cliente
+LEFT JOIN personas AS pr
+ON pr.id_persona = cl.id_persona
+LEFT JOIN pagos_facturas AS pf
+ON pf.id_factura = f.id_factura
+LEFT JOIN metodos_pagos mp
+ON mp.id_metodo_pago = pf.id_metodo_pago
+LEFT JOIN tarjetas AS ta
+ON ta.id_tarjeta = pf.id_tarjeta
+WHERE f.id_factura = :id_factura
+LIMIT 1;
+
+--nombre: Detalle_de_Factura
+SELECT
+    df.id_detalle,
+    df.id_producto,
+    pro.cod_barra,
+    pro.nombre AS producto_nombre,
+    pro.porcentaje_isv,
+    df.cantidad,
+    df.precio_unitario,
+    df.descuento_linea,
+    df.impuesto_linea,
+    df.subtotal_linea
+FROM detalle_facturas AS df
+JOIN productos AS pro
+ON pro.id_producto = df.id_producto
+WHERE df.id_factura = :id_factura
+ORDER BY df.id_detalle ASC;

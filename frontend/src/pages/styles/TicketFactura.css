@@ -1,0 +1,298 @@
+:root {
+  --valora-verde-principal: #0B5D3B;
+  --valora-verde-secundario: #4CAF50;
+  --valora-naranja: #E65100;
+  --valora-crema: #FFF4E6;
+  --valora-gris: #333333;
+  --valora-blanco: #FFFFFF;
+  --valora-borde: #E2D6C5;
+}
+
+.ticket-page {
+  min-height: 100vh;
+  background-color: var(--valora-crema);
+  color: var(--valora-gris);
+  padding: 1.5rem 1rem 3rem;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.ticket-controles {
+  width: 100%;
+  max-width: 720px;
+  background-color: var(--valora-blanco);
+  border: 1px solid var(--valora-borde);
+  border-top: 4px solid var(--valora-verde-principal);
+  border-radius: 12px;
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 4px 14px rgba(11, 93, 59, 0.06);
+}
+
+.ticket-controles h2 {
+  margin: 0 0 1rem;
+  font-size: 1.2rem;
+  color: var(--valora-verde-principal);
+  font-weight: 700;
+}
+
+.ticket-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ticket-acciones label {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--valora-gris);
+  white-space: nowrap;
+}
+
+.ticket-acciones select {
+  flex: 1 1 260px;
+  min-width: 200px;
+  padding: 0.6rem 0.8rem;
+  border: 1.5px solid var(--valora-borde);
+  border-radius: 8px;
+  background-color: var(--valora-blanco);
+  color: var(--valora-gris);
+  font-size: 0.92rem;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.ticket-acciones select:focus {
+  border-color: var(--valora-verde-principal);
+  box-shadow: 0 0 0 3px rgba(11, 93, 59, 0.12);
+}
+
+.ticket-page .print-button {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  background-color: var(--valora-naranja);
+  color: var(--valora-blanco);
+  border: none;
+  border-radius: 8px;
+  padding: 0.65rem 1.25rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(230, 81, 0, 0.25);
+  transition: background-color 0.2s, transform 0.12s, box-shadow 0.2s;
+}
+
+.ticket-page .print-button:hover {
+  background-color: #BF4300;
+  box-shadow: 0 5px 12px rgba(230, 81, 0, 0.32);
+}
+
+.ticket-page .print-button:active {
+  transform: translateY(1px);
+}
+
+.estado-mensaje {
+  margin: 1rem 0;
+  font-weight: 500;
+  color: var(--valora-verde-principal);
+}
+
+.error-texto {
+  background-color: #FDECEA;
+  color: #B71C1C;
+  border: 1px solid #F5C6CB;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  width: 100%;
+  max-width: 720px;
+  text-align: center;
+}
+
+.ticket-sar {
+  width: 100%;
+  max-width: 560px;
+  background-color: var(--valora-blanco);
+  color: var(--valora-gris);
+  border: 1px solid var(--valora-borde);
+  border-radius: 12px;
+  padding: 1.75rem 1.5rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+}
+
+.ticket-encabezado {
+  text-align: center;
+  padding-bottom: 0.5rem;
+}
+
+.ticket-marca {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--valora-verde-secundario);
+  margin-bottom: 0.2rem;
+}
+
+.ticket-encabezado h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.35rem;
+  color: var(--valora-verde-principal);
+}
+
+.ticket-encabezado p {
+  margin: 0.25rem 0;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.ticket-divisor {
+  border: none;
+  border-top: 1px dashed var(--valora-borde);
+  margin: 1rem 0;
+}
+
+.ticket-cliente {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+}
+
+.ticket-cliente p {
+  margin: 0;
+}
+
+.tabla-contenedor {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.ticket-detalle {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.ticket-detalle thead th {
+  text-align: left;
+  padding: 0.55rem 0.4rem;
+  color: var(--valora-verde-principal);
+  border-bottom: 2px solid var(--valora-verde-principal);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ticket-detalle tbody td {
+  padding: 0.6rem 0.4rem;
+  border-bottom: 1px solid #F0EAE1;
+  vertical-align: top;
+}
+
+.ticket-detalle .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.ticket-totales {
+  background-color: var(--valora-crema);
+  border-radius: 8px;
+  padding: 0.85rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+}
+
+.fila-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.fila-total span:first-child {
+  color: #555555;
+}
+
+.fila-total span:last-child {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.total-final {
+  margin-top: 0.4rem;
+  padding-top: 0.55rem;
+  border-top: 2px solid var(--valora-verde-principal);
+  font-size: 1.08rem;
+  color: var(--valora-verde-principal);
+}
+
+.total-final strong:last-child {
+  color: var(--valora-naranja);
+  font-size: 1.15rem;
+}
+
+.ticket-pago {
+  font-size: 0.88rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.ticket-pago p {
+  margin: 0;
+}
+
+@media (max-width: 480px) {
+  .ticket-sar {
+    padding: 1.25rem 1rem;
+  }
+
+  .ticket-controles {
+    padding: 1rem;
+  }
+
+  .ticket-acciones select,
+  .ticket-page .print-button {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .ticket-detalle {
+    font-size: 0.82rem;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  .ticket-page {
+    background: #FFFFFF;
+    padding: 0;
+  }
+
+  .ticket-sar {
+    box-shadow: none;
+    border: none;
+    max-width: 100%;
+    padding: 0;
+  }
+
+  .ticket-totales {
+    background: transparent;
+    border: 1px solid #CCCCCC;
+  }
+}

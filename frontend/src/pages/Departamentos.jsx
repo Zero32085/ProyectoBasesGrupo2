@@ -130,7 +130,7 @@ export default function Departamentos() {
     setActivoDepartamento(departamento.estado ?? 1);
 
     setCargandoEdicion(false);
-    window.scrollTo({top: 0, behavior:"smooth"});
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function EliminarDepartamento(departamento) {
@@ -193,76 +193,84 @@ export default function Departamentos() {
       {!mostrarFormulario && errorMsg && <p className="admin-error">{errorMsg}</p>}
 
       {mostrarFormulario && (
-        <form className="admin-formulario" onSubmit={guardarDepartamento}>
-          <h3>
-            {cargandoEdicion
-              ? "Cargando departamento..."
-              : editandoId !== null
-              ? "Editar departamento"
-              : "Nuevo departamento"}
-          </h3>
+              <div
+                className="admin-modal"
+                onClick={cancelarFormulario}
+              >
+                  <form
+                    className="admin-formulario"
+                    onSubmit={guardarDepartamento}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+              <h3>
+                {cargandoEdicion
+                  ? "Cargando departamento..."
+                  : editandoId !== null
+                  ? "Editar departamento"
+                  : "Nuevo departamento"}
+              </h3>
 
-          <label htmlFor="pais-departamento">* Pais</label>
-          <select
-            id="pais-departamento"
-            value={idPais}
-            onChange={(e) => setIdPais(e.target.value)}
-            required
-          >
-            <option value="">Seleccione un pais</option>
-            {paisesActivos.map((pais) => (
-              <option key={pais.Id_Pais} value={pais.Id_Pais}>
-                {pais.nombre} ({pais.codigo_iso})
-              </option>
-            ))}
-          </select>
+              <label htmlFor="pais-departamento">* Pais</label>
+              <select
+                id="pais-departamento"
+                value={idPais}
+                onChange={(e) => setIdPais(e.target.value)}
+                required
+              >
+                <option value="">Seleccione un pais</option>
+                {paisesActivos.map((pais) => (
+                  <option key={pais.Id_Pais} value={pais.Id_Pais}>
+                    {pais.nombre} ({pais.codigo_iso})
+                  </option>
+                ))}
+              </select>
 
-          <label htmlFor="nombre-departamento">* Nombre del Departamento, Estado o Provincia</label>
-          <input
-            id="nombre-departamento"
-            type="text"
-            value={nombreDepartamento}
-            onChange={(e) => setNombreDepartamento(e.target.value)}
-            placeholder="Ej: Francisco Morazan"
-            required
-          />
+              <label htmlFor="nombre-departamento">* Nombre del Departamento, Estado o Provincia</label>
+              <input
+                id="nombre-departamento"
+                type="text"
+                value={nombreDepartamento}
+                onChange={(e) => setNombreDepartamento(e.target.value)}
+                placeholder="Ej: Francisco Morazan"
+                required
+              />
 
-          <label htmlFor="estado-departamento">* Estado</label>
-          <select
-            id="estado-departamento"
-            value={activoDepartamento}
-            onChange={(e) => setActivoDepartamento(Number(e.target.value))}
-            required
-          >
-            <option value={1}>Activo</option>
-            <option value={0}>Inactivo</option>
-          </select>
+              <label htmlFor="estado-departamento">* Estado</label>
+              <select
+                id="estado-departamento"
+                value={activoDepartamento}
+                onChange={(e) => setActivoDepartamento(Number(e.target.value))}
+                required
+              >
+                <option value={1}>Activo</option>
+                <option value={0}>Inactivo</option>
+              </select>
 
-          {mensaje && <p>{mensaje}</p>}
-          {errorMsg && <p className="admin-error">{errorMsg}</p>}
+              {errorMsg && <p className="admin-error">{errorMsg}</p>}
 
-          <div className="admin-formulario-botones">
-            <button
-              type="submit"
-              className="admin-btn-nuevo"
-              disabled={enviando || cargandoEdicion}
-            >
-              {enviando
-                ? "Guardando..."
-                : editandoId !== null
-                ? "Actualizar"
-                : "Guardar"}
-            </button>
+              <div className="admin-formulario-botones">
+                <button
+                  type="submit"
+                  className="admin-btn-nuevo"
+                  disabled={enviando || cargandoEdicion}
+                >
+                  {enviando
+                    ? "Guardando..."
+                    : editandoId !== null
+                    ? "Actualizar"
+                    : "Guardar"}
+                </button>
 
-            <button
-              type="button"
-              className="admin-btn-cancelar"
-              onClick={cancelarFormulario}
-            >
-              Cancelar
-            </button>
+                <button
+                  type="button"
+                  className="admin-btn-cancelar"
+                  onClick={cancelarFormulario}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
           </div>
-        </form>
       )}
 
       <div className="admin-tabla-contenedor">
@@ -295,7 +303,7 @@ export default function Departamentos() {
                     </button>
                     <button
                       type="button"
-                      className="admin-btn-cancelar"
+                      className="admin-btn-eliminar"
                       disabled={eliminandoId === dep.Id_Departamento}
                       onClick={() => EliminarDepartamento(dep)}
                     >

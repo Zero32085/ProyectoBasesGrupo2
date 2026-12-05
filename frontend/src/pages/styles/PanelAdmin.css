@@ -24,7 +24,7 @@
     box-sizing: border-box;
     align-self: flex-start;
     height: 100vh;
-    overflow-y: auto;
+    overflow: hidden;
     box-sizing: border-box;
 }
 
@@ -43,6 +43,9 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
 }
 
 .admin-menu button {
@@ -61,9 +64,10 @@
 }
 
 .admin-menu .admin-salir {
-    margin-top: auto;
+    margin-top: 20px;
     background-color: var(--naranja-acento);
     text-align: center;
+    flex-shrink: 0;
 }
 
 /* Contenido principal */
@@ -206,6 +210,9 @@
     flex-direction: column;
     gap: 10px;
     max-width: 500px;
+    margin: 20px auto;
+    width: 100%;
+    box-sizing: border-box;
 }
 
 .admin-formulario h3 {
@@ -251,11 +258,213 @@
     margin-top: 15px;
 }
 
-/* logo*/
+
 .admin-logo {
     width: 160px;
     height: auto;
     align-self: center;
-    margin-bottom: 20px;
+    margin-bottom: 35px;
     object-fit: contain;
+    flex-shrink: 0;
+}
+
+.admin-formulario > div:not(.admin-formulario-botones) {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+}
+
+.admin-formulario input,
+.admin-formulario select,
+.admin-formulario textarea {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.admin-formulario input,
+.admin-formulario select {
+    height: 40px;
+}
+
+/*Ventana para mostrar formulario*/
+.admin-panel .admin-modal {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+.admin-modal .admin-formulario {
+    width: 100%;
+    max-width: 500px;
+    max-height: 90vh;
+    overflow-y: auto;
+    margin: 0;
+    box-sizing: border-box;
+}
+
+.dashboard-gerencial {
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.dashboard-gerencial > button {
+    align-self: flex-start;
+    margin-left: 0;
+}
+
+.dashboard-reporte {
+    background-color: white;
+    border: 1px solid var(--borde-suave);
+    border-radius: 12px;
+    padding: 25px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.dashboard-reporte h3 {
+    color: var(--verde-principal);
+    font-size: 18px;
+    margin-bottom: 15px;
+}
+
+.dashboard-reporte h4 {
+    color: var(--gris-texto);
+    margin: 15px 0;
+}
+
+.dashboard-grafico {
+    width: 100%;
+    min-width: 0;
+    margin: 15px 0;
+}
+
+.dashboard-gerencial .admin-tabla-contenedor {
+    width: 100%;
+    overflow-x: auto;
+}
+
+/*formulario de las compras*/
+
+.admin-panel div:has(> section > .resumen-modal-compra) {
+    width: 100%;
+    max-width: 1100px !important;
+    border-radius: 12px !important;
+    box-sizing: border-box;
+    scrollbar-width: thin;
+}
+
+/* Secciones del formulario */
+
+.admin-panel section:has(> .admin-formulario) {
+    margin-top: 20px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--borde-suave);
+}
+
+.admin-panel section:has(> .admin-formulario) h3 {
+    color: var(--verde-principal);
+    margin-bottom: 15px;
+    font-size: 16px;
+}
+
+/* Distribución de campos en columnas */
+
+.admin-panel section > .admin-formulario {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit, minmax(min(100%, 230px), 1fr)
+    );
+    max-width: none;
+    width: 100%;
+    margin: 15px 0;
+    padding: 0;
+    border: none;
+    gap: 15px;
+    align-items: end;
+}
+
+.admin-panel section > .admin-formulario > div {
+    min-width: 0;
+}
+
+/* Botón agregar detalle */
+
+.admin-panel form:has(#modal-producto) > div:last-child {
+    grid-column: 1 / -1;
+    align-items: flex-end;
+}
+
+/* Porcentaje ISV */
+
+#modal-porcentaje-isv {
+    background-color: white;
+    border: 1px solid var(--borde-suave);
+    border-radius: 6px;
+    padding: 10px;
+    height: 40px;
+    box-sizing: border-box;
+    color: var(--verde-principal);
+    font-weight: 600;
+}
+
+/* Tabla de detalles */
+
+section:has(> .resumen-modal-compra) .admin-tabla-contenedor {
+    width: 100%;
+    overflow-x: auto;
+}
+
+section:has(> .resumen-modal-compra) .admin-tabla {
+    white-space: nowrap;
+}
+
+/* Resumen de totales */
+
+.resumen-modal-compra {
+    background-color: white;
+    border: 1px solid var(--borde-suave);
+    border-radius: 10px;
+    padding: 20px;
+    width: 100%;
+    max-width: 300px;
+    margin: 20px 0 20px auto;
+    box-sizing: border-box;
+}
+
+.resumen-modal-fila {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 8px 0;
+    font-size: 14px;
+}
+
+.resumen-modal-fila.total {
+    border-top: 1px solid var(--borde-suave);
+    color: var(--verde-principal);
+    font-size: 18px;
+    font-weight: bold;
+    margin-top: 8px;
+}
+
+/* Botones inferiores */
+
+section:has(> .resumen-modal-compra) > div:last-child {
+    display: inline-flex;
+}
+
+section:has(> .resumen-modal-compra) > button,
+section:has(> .resumen-modal-compra) > div:last-child > button {
+    padding: 10px 20px;
 }

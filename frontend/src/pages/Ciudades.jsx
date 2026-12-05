@@ -159,7 +159,7 @@ export default function Ciudades() {
     setActivoCiudad(ciudad.estado ?? 1);
 
     setCargandoEdicion(false);
-    window.scrollTo({top: 0, behavior:"smooth"});
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function EliminarCiudad(ciudad) {
@@ -227,93 +227,102 @@ export default function Ciudades() {
       {!mostrarFormulario && errorMsg && <p className="admin-error">{errorMsg}</p>}
 
       {mostrarFormulario && (
-        <form className="admin-formulario" onSubmit={guardarCiudad}>
-          <h3>
-            {cargandoEdicion
-              ? "Cargando ciudad..."
-              : editandoId !== null
-              ? "Editar ciudad"
-              : "Nueva ciudad"}
-          </h3>
-
-          <label htmlFor="pais-ciudad">* Pais</label>
-          <select
-            id="pais-ciudad"
-            value={idPais}
-            onChange={manejarCambioPais}
-            required
-          >
-            <option value="">Seleccione un pais</option>
-            {paisesActivos.map((pais) => (
-              <option key={pais.Id_Pais} value={pais.Id_Pais}>
-                {pais.nombre} ({pais.codigo_iso})
-              </option>
-            ))}
-          </select>
-
-          <label htmlFor="departamento-ciudad">* Departamento, Estado o Provincia</label>
-          <select
-            id="departamento-ciudad"
-            value={idDepartamento}
-            onChange={(e) => setIdDepartamento(e.target.value)}
-            disabled={!idPais}
-            required
-          >
-            <option value="">
-              {idPais ? "Seleccione un departamento" : "Primero seleccione un pais"}
-            </option>
-            {departamentosFiltradosPorPais.map((dep) => (
-              <option key={dep.Id_Departamento} value={dep.Id_Departamento}>
-                {dep.nombre}
-              </option>
-            ))}
-          </select>
-
-          <label htmlFor="nombre-ciudad">* Nombre de la Ciudad</label>
-          <input
-            id="nombre-ciudad"
-            type="text"
-            value={nombreCiudad}
-            onChange={(e) => setNombreCiudad(e.target.value)}
-            placeholder="Ej: Tegucigalpa"
-            required
-          />
-
-          <label htmlFor="estado-ciudad">* Estado</label>
-          <select
-            id="estado-ciudad"
-            value={activoCiudad}
-            onChange={(e) => setActivoCiudad(Number(e.target.value))}
-            required
-          >
-            <option value={1}>Activo</option>
-            <option value={0}>Inactivo</option>
-          </select>
-
-          {errorMsg && <p className="admin-error">{errorMsg}</p>}
-
-          <div className="admin-formulario-botones">
-            <button
-              type="submit"
-              className="admin-btn-nuevo"
-              disabled={enviando || cargandoEdicion}
-            >
-              {enviando
-                ? "Guardando..."
-                : editandoId !== null
-                ? "Actualizar"
-                : "Guardar"}
-            </button>
-
-            <button
-              type="button"
-              className="admin-btn-cancelar"
+            <div
+              className="admin-modal"
               onClick={cancelarFormulario}
             >
-              Cancelar
-            </button>
+                <form
+                  className="admin-formulario"
+                  onSubmit={guardarCiudad}
+                  onClick={(e) => e.stopPropagation()}
+                >
+              <h3>
+                {cargandoEdicion
+                  ? "Cargando ciudad..."
+                  : editandoId !== null
+                  ? "Editar ciudad"
+                  : "Nueva ciudad"}
+              </h3>
+
+              <label htmlFor="pais-ciudad">* Pais</label>
+              <select
+                id="pais-ciudad"
+                value={idPais}
+                onChange={manejarCambioPais}
+                required
+              >
+                <option value="">Seleccione un pais</option>
+                {paisesActivos.map((pais) => (
+                  <option key={pais.Id_Pais} value={pais.Id_Pais}>
+                    {pais.nombre} ({pais.codigo_iso})
+                  </option>
+                ))}
+              </select>
+
+              <label htmlFor="departamento-ciudad">* Departamento, Estado o Provincia</label>
+              <select
+                id="departamento-ciudad"
+                value={idDepartamento}
+                onChange={(e) => setIdDepartamento(e.target.value)}
+                disabled={!idPais}
+                required
+              >
+                <option value="">
+                  {idPais ? "Seleccione un departamento" : "Primero seleccione un pais"}
+                </option>
+                {departamentosFiltradosPorPais.map((dep) => (
+                  <option key={dep.Id_Departamento} value={dep.Id_Departamento}>
+                    {dep.nombre}
+                  </option>
+                ))}
+              </select>
+
+              <label htmlFor="nombre-ciudad">* Nombre de la Ciudad</label>
+              <input
+                id="nombre-ciudad"
+                type="text"
+                value={nombreCiudad}
+                onChange={(e) => setNombreCiudad(e.target.value)}
+                placeholder="Ej: Tegucigalpa"
+                required
+              />
+
+              <label htmlFor="estado-ciudad">* Estado</label>
+              <select
+                id="estado-ciudad"
+                value={activoCiudad}
+                onChange={(e) => setActivoCiudad(Number(e.target.value))}
+                required
+              >
+                <option value={1}>Activo</option>
+                <option value={0}>Inactivo</option>
+              </select>
+
+              {errorMsg && <p className="admin-error">{errorMsg}</p>}
+
+              <div className="admin-formulario-botones">
+                <button
+                  type="submit"
+                  className="admin-btn-nuevo"
+                  disabled={enviando || cargandoEdicion}
+                >
+                  {enviando
+                    ? "Guardando..."
+                    : editandoId !== null
+                    ? "Actualizar"
+                    : "Guardar"}
+                </button>
+
+                <button
+                  type="button"
+                  className="admin-btn-cancelar"
+                  onClick={cancelarFormulario}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
           </div>
-        </form>
       )}
 
       <div className="admin-tabla-contenedor">
@@ -348,7 +357,7 @@ export default function Ciudades() {
                     </button>
                     <button
                       type="button"
-                      className="admin-btn-cancelar"
+                      className="admin-btn-eliminar"
                       disabled={eliminandoId === ciudad.Id_Ciudad}
                       onClick={() => EliminarCiudad(ciudad)}
                     >

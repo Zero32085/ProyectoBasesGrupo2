@@ -1,131 +1,518 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { crearTarjeta, getTarjetasPorCliente } from "../services/tarjetasService";
+
+const TARIFA_ENVIO = 50.0;
+
+const extraerUltimosCuatro = (valor = "") =>
+    String(valor).replace(/\D/g, "").slice(-4);
+
+const formatearMes = (mes) => String(mes || "").padStart(2, "0");
+
+function normalizarListaTarjetas(respuesta) {
+    if (Array.isArray(respuesta)) return respuesta;
+    if (Array.isArray(respuesta?.tarjetas)) return respuesta.tarjetas;
+    if (Array.isArray(respuesta?.data)) return respuesta.data;
+    if (Array.isArray(respuesta?.items)) return respuesta.items;
+    return [];
+}
+
+function obtenerIdClienteDeUsuario(usuario) {
+    if (!usuario || typeof usuario !== "object") {
+        return 0;
+    }
+    const candidato =
+        usuario.Id_Cliente ??
+        usuario.id_cliente ??
+        usuario.cliente?.Id_Cliente ??
+        usuario.cliente?.id_cliente ??
+        usuario.usuario?.Id_Cliente ??
+        usuario.usuario?.id_cliente ??
+        usuario.persona?.Id_Cliente ??
+        usuario.persona?.id_cliente ??
+        usuario.Id_Usuario ??
+        usuario.id_usuario ??
+        usuario.id ??
+        0;
+    const num = Number(candidato);
+    return Number.isFinite(num) && num > 0 ? num : 0;
+}
+
+function usuarioTieneSesionActiva(usuario, idCliente) {
+    if (!usuario || typeof usuario !== "object") {
+        return false;
+    }
+    if (idCliente > 0) {
+        return true;
+    }
+    const rol = String(
+        usuario.rol ?? usuario.tipo_usuario ?? usuario.perfil ?? ""
+    ).toLowerCase();
+    return Boolean(
+        rol.includes("cliente") ||
+            usuario.correo ||
+            usuario.email ||
+            usuario.nombre_usuario ||
+            usuario.username ||
+            usuario.token
+    );
+}
 
 export default function CarritoSidebar({
-  carrito,
-  onCambiarCantidad,
-  onEliminar,
-  onVaciar,
+    carrito,
+    onCambiarCantidad,
+    onEliminar,
+    onConfirmarCompra,
+    usuarioActivo,
+    onAbrirLogin,
+    procesandoCompra = false,
+    errorAutorizacionSar = ""
 }) {
-  const [esDomicilio, setEsDomicilio] = useState(false);
-  const [direccion, setDireccion] = useState("");
-  const TARIFA_ENVIO = 50.00;
+    const [esDomicilio, setEsDomicilio] = useState(false);
+    const [destinatario, setDestinatario] = useState("");
+    const [direccionTexto, setDireccionTexto] = useState("");
+    const [idDireccionExistente, setIdDireccionExistente] = useState("1");
+    const [metodoPago, setMetodoPago] = useState("debito");
+    const [errorLocal, setErrorLocal] = useState("");
 
-  // Cálculos fiscales idénticos a tu tabla Facturas
-  const subtotalExento = carrito
-    .filter((item) => item.porcentaje_isv === 0)
-    .reduce((acc, item) => acc + item.precio * item.cantidad, 0);
+    const [tarjetasCliente, setTarjetasCliente] = useState([]);
+    const [cargandoTarjetas, setCargandoTarjetas] = useState(false);
+    const [tarjetaSeleccionada, setTarjetaSeleccionada] = useState("__nueva__");
+    const [tarjetaForm, setTarjetaForm] = useState({
+        nombre_titular: "",
+        numero_tarjeta: "",
+        mes: "",
+        anio: "",
+        marca: "Visa"
+    });
 
-  const subtotalGravado15 = carrito
-    .filter((item) => item.porcentaje_isv === 15)
-    .reduce((acc, item) => acc + item.precio * item.cantidad, 0);
+    const idClienteActivo = obtenerIdClienteDeUsuario(usuarioActivo);
+    const tieneSesion = usuarioTieneSesionActiva(usuarioActivo, idClienteActivo);
+    const idClienteParaTarjeta = idClienteActivo > 0 ? idClienteActivo : 1;
+    const debeCrearTarjetaNueva =
+        tarjetasCliente.length === 0 || tarjetaSeleccionada === "__nueva__";
 
-  const isv15 = subtotalGravado15 * 0.15;
-  const costoEnvio = esDomicilio && carrito.length > 0 ? TARIFA_ENVIO : 0;
-  const totalPagar = subtotalExento + subtotalGravado15 + isv15 + costoEnvio;
+    useEffect(() => {
+        if (!tieneSesion || idClienteActivo <= 0) {
+            setTarjetasCliente([]);
+            setTarjetaSeleccionada("__nueva__");
+            return;
+        }
 
-  const handleConfirmarPedido = (e) => {
-    e.preventDefault();
-    if (carrito.length === 0) return;
+        let activo = true;
 
-    // Aquí luego harás el POST a FastAPI (/facturas y /pedidos-domicilio)
-    const payloadSimulado = {
-      subtotal_exento: subtotalExento,
-      subtotal_gravado_15: subtotalGravado15,
-      isv_15: isv15,
-      total_pagar: totalPagar,
-      entrega_domicilio: esDomicilio ? { direccion, tarifa: TARIFA_ENVIO } : null,
-      detalles: carrito.map((i) => ({
-        id_producto: i.id_producto,
-        cantidad: i.cantidad,
-        precio_unitario: i.precio,
-      })),
+        const cargarTarjetas = async () => {
+            try {
+                setCargandoTarjetas(true);
+                const lista = await getTarjetasPorCliente(idClienteActivo);
+                if (!activo) return;
+
+                const validas = normalizarListaTarjetas(lista);
+                setTarjetasCliente(validas);
+
+                if (validas.length > 0) {
+                    const primeraId = validas[0].Id_Tarjeta ?? validas[0].id_tarjeta;
+                    setTarjetaSeleccionada(String(primeraId));
+                } else {
+                    setTarjetaSeleccionada("__nueva__");
+                }
+            } catch {
+                if (!activo) return;
+                setTarjetasCliente([]);
+                setTarjetaSeleccionada("__nueva__");
+            } finally {
+                if (activo) {
+                    setCargandoTarjetas(false);
+                }
+            }
+        };
+
+        cargarTarjetas();
+
+        return () => {
+            activo = false;
+        };
+    }, [tieneSesion, idClienteActivo]);
+
+    const subtotalExento = carrito
+        .filter((item) => Number(item.porcentaje_isv) === 0)
+        .reduce((acc, item) => acc + Number(item.precio) * Number(item.cantidad), 0);
+
+    const subtotalGravado15 = carrito
+        .filter((item) => Number(item.porcentaje_isv) === 15)
+        .reduce((acc, item) => acc + Number(item.precio) * Number(item.cantidad), 0);
+
+    const isv15 = Number((subtotalGravado15 * 0.15).toFixed(2));
+    const costoEnvio = esDomicilio && carrito.length > 0 ? TARIFA_ENVIO : 0;
+    const totalPagar = Number(
+        (subtotalExento + subtotalGravado15 + isv15 + costoEnvio).toFixed(2)
+    );
+
+    const resolverIdTarjeta = async () => {
+        if (!debeCrearTarjetaNueva && tarjetaSeleccionada !== "__nueva__") {
+            return Number(tarjetaSeleccionada);
+        }
+
+        const finalTarjeta = extraerUltimosCuatro(tarjetaForm.numero_tarjeta);
+        const mesNum = Number(tarjetaForm.mes);
+        const anioNum = Number(tarjetaForm.anio);
+        const titular = tarjetaForm.nombre_titular.trim();
+        const marca = tarjetaForm.marca.trim() || "Visa";
+
+        if (!titular) {
+            throw new Error("Ingresa el nombre del titular de la tarjeta.");
+        }
+        if (!/^\d{4}$/.test(finalTarjeta)) {
+            throw new Error("Ingresa el número de tarjeta o al menos sus últimos 4 dígitos.");
+        }
+        if (!Number.isInteger(mesNum) || mesNum < 1 || mesNum > 12) {
+            throw new Error("El mes de vencimiento debe estar entre 1 y 12.");
+        }
+        if (!Number.isInteger(anioNum) || anioNum < 2000 || anioNum > 2100) {
+            throw new Error("El año de vencimiento no es válido.");
+        }
+
+        const tarjetaCreada = await crearTarjeta({
+            Id_Cliente: idClienteParaTarjeta,
+            nombre_titular: titular,
+            final_tarjeta: finalTarjeta,
+            mes: mesNum,
+            anio: anioNum,
+            marca,
+            token_generado: `tok_web_${Date.now()}_${finalTarjeta}`
+        });
+
+        const idTarjeta = tarjetaCreada?.Id_Tarjeta ?? tarjetaCreada?.id_tarjeta;
+        if (!idTarjeta) {
+            throw new Error("No se pudo registrar la tarjeta.");
+        }
+
+        return Number(idTarjeta);
     };
 
-    console.log("Payload listo para FastAPI:", payloadSimulado);
-    alert(`¡Pedido confirmado por L. ${totalPagar.toFixed(2)}! Revisa la consola (F12) para ver el JSON.`);
-    onVaciar();
-  };
+    const handleConfirmarPedido = async (e) => {
+        e.preventDefault();
+        setErrorLocal("");
 
-  return (
-    <aside className="carrito-panel">
-      <h2>🛒 Tu Carrito ({carrito.reduce((acc, i) => acc + i.cantidad, 0)})</h2>
+        if (carrito.length === 0) return;
 
-      {carrito.length === 0 ? (
-        <p className="carrito-vacio">Aún no has agregado productos.</p>
-      ) : (
-        <>
-          <ul className="carrito-lista">
-            {carrito.map((item) => (
-              <li key={item.id_producto} className="carrito-item">
-                <div className="item-datos">
-                  <strong>{item.nombre}</strong>
-                  <span>L. {(item.precio * item.cantidad).toFixed(2)}</span>
-                </div>
-                <div className="item-controles">
-                  <button onClick={() => onCambiarCantidad(item.id_producto, -1)}>-</button>
-                  <span>{item.cantidad}</span>
-                  <button onClick={() => onCambiarCantidad(item.id_producto, 1)}>+</button>
-                  <button className="btn-del" onClick={() => onEliminar(item.id_producto)}>
-                    ✕
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
+        if (!tieneSesion) {
+            onAbrirLogin?.();
+            return;
+        }
 
-          {/* Opción Pedido a Domicilio */}
-          <div className="domicilio-box">
-            <label className="checkbox-label">
-              <input
-                type="checkbox"
-                checked={esDomicilio}
-                onChange={(e) => setEsDomicilio(e.target.checked)}
-              />
-              Envío a domicilio (+ L. {TARIFA_ENVIO.toFixed(2)})
-            </label>
-            {esDomicilio && (
-              <input
-                type="text"
-                className="input-direccion"
-                placeholder="Colonia, calle y referencia..."
-                value={direccion}
-                onChange={(e) => setDireccion(e.target.value)}
-                required
-              />
+        if (esDomicilio) {
+            if (!destinatario.trim()) {
+                setErrorLocal("Ingresa el nombre de quien recibe el pedido.");
+                return;
+            }
+            if (!direccionTexto.trim()) {
+                setErrorLocal("Ingresa la colonia, calle y referencia para la entrega.");
+                return;
+            }
+        }
+
+        try {
+            const idTarjeta = await resolverIdTarjeta();
+
+            await onConfirmarCompra({
+                metodoPago,
+                idTarjeta,
+                idCliente: idClienteParaTarjeta,
+                subtotalExento,
+                subtotalGravado15,
+                isv15,
+                costoEnvio,
+                totalPagar,
+                domicilio: esDomicilio
+                    ? {
+                          nombre_destinatario: destinatario.trim(),
+                          direccion_texto: direccionTexto.trim(),
+                          id_direccion: Number(idDireccionExistente) || 1,
+                          tarifa: TARIFA_ENVIO
+                      }
+                    : null
+            });
+
+            setEsDomicilio(false);
+            setDestinatario("");
+            setDireccionTexto("");
+            setTarjetaForm({
+                nombre_titular: "",
+                numero_tarjeta: "",
+                mes: "",
+                anio: "",
+                marca: "Visa"
+            });
+        } catch (err) {
+            setErrorLocal(err?.message || "No se pudo completar la compra.");
+        }
+    };
+
+    return (
+        <aside className="carrito-panel">
+            <h2>
+                Tu Carrito ({carrito.reduce((acc, i) => acc + Number(i.cantidad), 0)})
+            </h2>
+
+            {carrito.length === 0 ? (
+                <p className="carrito-vacio">Aún no has agregado productos.</p>
+            ) : (
+                <form onSubmit={handleConfirmarPedido}>
+                    <ul className="carrito-lista">
+                        {carrito.map((item) => (
+                            <li key={item.id_producto} className="carrito-item">
+                                <div className="item-datos">
+                                    <strong>{item.nombre}</strong>
+                                    <span>
+                                        L. {(Number(item.precio) * Number(item.cantidad)).toFixed(2)}
+                                    </span>
+                                </div>
+                                <div className="item-controles">
+                                    <button
+                                        type="button"
+                                        onClick={() => onCambiarCantidad(item.id_producto, -1)}
+                                    >
+                                        -
+                                    </button>
+                                    <span>{item.cantidad}</span>
+                                    <button
+                                        type="button"
+                                        onClick={() => onCambiarCantidad(item.id_producto, 1)}
+                                    >
+                                        +
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="btn-del"
+                                        onClick={() => onEliminar(item.id_producto)}
+                                    >
+                                        ✕
+                                    </button>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+
+                    {!tieneSesion ? (
+                        <div className="domicilio-box">
+                            <p className="pos-info">
+                                Debes iniciar sesión con tu cuenta de cliente para seleccionar o registrar una tarjeta y completar tu compra.
+                            </p>
+                        </div>
+                    ) : (
+                        <>
+                            <div className="domicilio-box">
+                                <label className="checkbox-label">
+                                    <input
+                                        type="checkbox"
+                                        checked={esDomicilio}
+                                        onChange={(e) => setEsDomicilio(e.target.checked)}
+                                    />
+                                    Envío a domicilio (+ L. {TARIFA_ENVIO.toFixed(2)})
+                                </label>
+
+                                {esDomicilio && (
+                                    <>
+                                        <input
+                                            type="text"
+                                            className="input-direccion"
+                                            placeholder="Nombre de quien recibe..."
+                                            value={destinatario}
+                                            onChange={(e) => setDestinatario(e.target.value)}
+                                            maxLength={50}
+                                        />
+                                        <input
+                                            type="text"
+                                            className="input-direccion"
+                                            placeholder="Colonia, calle y referencia..."
+                                            value={direccionTexto}
+                                            onChange={(e) => setDireccionTexto(e.target.value)}
+                                        />
+                                        <label>
+                                            ID Dirección registrada:
+                                            <input
+                                                type="number"
+                                                min="1"
+                                                className="input-direccion"
+                                                value={idDireccionExistente}
+                                                onChange={(e) => setIdDireccionExistente(e.target.value)}
+                                            />
+                                        </label>
+                                    </>
+                                )}
+                            </div>
+
+                            <div className="domicilio-box">
+                                <label>
+                                    Tipo de tarjeta:
+                                    <select
+                                        value={metodoPago}
+                                        onChange={(e) => setMetodoPago(e.target.value)}
+                                    >
+                                        <option value="debito">Tarjeta de débito</option>
+                                        <option value="credito">Tarjeta de crédito</option>
+                                    </select>
+                                </label>
+
+                                {cargandoTarjetas ? (
+                                    <p>Consultando tarjetas guardadas...</p>
+                                ) : (
+                                    <>
+                                        {tarjetasCliente.length > 0 && (
+                                            <label>
+                                                Tarjeta guardada:
+                                                <select
+                                                    value={tarjetaSeleccionada}
+                                                    onChange={(e) => {
+                                                        setTarjetaSeleccionada(e.target.value);
+                                                        setErrorLocal("");
+                                                    }}
+                                                >
+                                                    {tarjetasCliente.map((t) => {
+                                                        const idT = t.Id_Tarjeta ?? t.id_tarjeta;
+                                                        return (
+                                                            <option key={idT} value={String(idT)}>
+                                                                {t.marca} •••• {t.final_tarjeta} ({formatearMes(t.mes)}/{t.anio})
+                                                            </option>
+                                                        );
+                                                    })}
+                                                    <option value="__nueva__">
+                                                        + Registrar nueva tarjeta
+                                                    </option>
+                                                </select>
+                                            </label>
+                                        )}
+
+                                        {debeCrearTarjetaNueva && (
+                                            <>
+                                                {idClienteActivo > 0 && (
+                                                    <p className="pos-info">
+                                                        No tienes tarjetas guardadas; registra una nueva para pagar.
+                                                    </p>
+                                                )}
+                                                <input
+                                                    type="text"
+                                                    className="input-direccion"
+                                                    placeholder="Nombre del titular"
+                                                    value={tarjetaForm.nombre_titular}
+                                                    onChange={(e) =>
+                                                        setTarjetaForm((prev) => ({
+                                                            ...prev,
+                                                            nombre_titular: e.target.value
+                                                        }))
+                                                    }
+                                                />
+                                                <input
+                                                    type="text"
+                                                    className="input-direccion"
+                                                    placeholder="Número de tarjeta o últimos 4 dígitos"
+                                                    value={tarjetaForm.numero_tarjeta}
+                                                    onChange={(e) =>
+                                                        setTarjetaForm((prev) => ({
+                                                            ...prev,
+                                                            numero_tarjeta: e.target.value
+                                                        }))
+                                                    }
+                                                />
+                                                <input
+                                                    type="number"
+                                                    min="1"
+                                                    max="12"
+                                                    className="input-direccion"
+                                                    placeholder="Mes (1-12)"
+                                                    value={tarjetaForm.mes}
+                                                    onChange={(e) =>
+                                                        setTarjetaForm((prev) => ({
+                                                            ...prev,
+                                                            mes: e.target.value
+                                                        }))
+                                                    }
+                                                />
+                                                <input
+                                                    type="number"
+                                                    min="2000"
+                                                    max="2100"
+                                                    className="input-direccion"
+                                                    placeholder="Año (ej. 2028)"
+                                                    value={tarjetaForm.anio}
+                                                    onChange={(e) =>
+                                                        setTarjetaForm((prev) => ({
+                                                            ...prev,
+                                                            anio: e.target.value
+                                                        }))
+                                                    }
+                                                />
+                                                <select
+                                                    value={tarjetaForm.marca}
+                                                    onChange={(e) =>
+                                                        setTarjetaForm((prev) => ({
+                                                            ...prev,
+                                                            marca: e.target.value
+                                                        }))
+                                                    }
+                                                >
+                                                    <option value="Visa">Visa</option>
+                                                    <option value="Mastercard">Mastercard</option>
+                                                    <option value="Amex">Amex</option>
+                                                </select>
+                                            </>
+                                        )}
+                                    </>
+                                )}
+                            </div>
+                        </>
+                    )}
+
+                    <div className="resumen-totales">
+                        <div>
+                            <span>Subtotal Exento:</span>
+                            <span>L. {subtotalExento.toFixed(2)}</span>
+                        </div>
+                        <div>
+                            <span>Subtotal Gravado 15%:</span>
+                            <span>L. {subtotalGravado15.toFixed(2)}</span>
+                        </div>
+                        <div>
+                            <span>ISV (15%):</span>
+                            <span>L. {isv15.toFixed(2)}</span>
+                        </div>
+                        {esDomicilio && (
+                            <div>
+                                <span>Tarifa Envío:</span>
+                                <span>L. {costoEnvio.toFixed(2)}</span>
+                            </div>
+                        )}
+                        <div className="total-final">
+                            <strong>Total a Pagar:</strong>
+                            <strong>L. {totalPagar.toFixed(2)}</strong>
+                        </div>
+                    </div>
+
+                    {tieneSesion && errorAutorizacionSar && (
+                        <p className="pos-error">{errorAutorizacionSar}</p>
+                    )}
+
+                    {errorLocal && <p className="pos-error">{errorLocal}</p>}
+
+                    {!tieneSesion ? (
+                        <button
+                            type="button"
+                            className="btn-checkout"
+                            onClick={() => onAbrirLogin?.()}
+                        >
+                            Inicia sesión para pagar
+                        </button>
+                    ) : (
+                        <button
+                            type="submit"
+                            className="btn-checkout"
+                            disabled={procesandoCompra || Boolean(errorAutorizacionSar)}
+                        >
+                            {procesandoCompra ? "Procesando..." : "Confirmar Compra"}
+                        </button>
+                    )}
+                </form>
             )}
-          </div>
-
-          {/* Desglose Fiscal */}
-          <div className="resumen-totales">
-            <div>
-              <span>Subtotal Exento:</span>
-              <span>L. {subtotalExento.toFixed(2)}</span>
-            </div>
-            <div>
-              <span>Subtotal Gravado 15%:</span>
-              <span>L. {subtotalGravado15.toFixed(2)}</span>
-            </div>
-            <div>
-              <span>ISV (15%):</span>
-              <span>L. {isv15.toFixed(2)}</span>
-            </div>
-            {esDomicilio && (
-              <div>
-                <span>Tarifa Envío:</span>
-                <span>L. {costoEnvio.toFixed(2)}</span>
-              </div>
-            )}
-            <div className="total-final">
-              <strong>Total a Pagar:</strong>
-              <strong>L. {totalPagar.toFixed(2)}</strong>
-            </div>
-          </div>
-
-          <button className="btn-checkout" onClick={handleConfirmarPedido}>
-            Confirmar Compra
-          </button>
-        </>
-      )}
-    </aside>
-  );
+        </aside>
+    );
 }

@@ -29,7 +29,8 @@ values('0801199901234','Carlos','Alberto','Martinez','Lopez','carlos.martinez@gm
 ('0501199717890','Oscar','David','Flores','Benitez','oscar.flores@gmail.com','0sc4r%', '1997-03-25','96551423'),
 ('0801200418901','Natalia','Beatriz','Garcia','Figueroa','natalia.garcia@gmail.com','N4t4l1@', '2004-03-27','89751278'),
 ('0601199619012','Roberto','Andres','Paz','Medina','roberto.paz@gmail.com','r0b3rtO', '1996-11-13','96130619'),
-('0801200220123','Andrea','Carolina','Lopez','Rivera','andrea.lopez@gmail.com','4ndr3@', '2002-07-08','98237059')
+('0801200220123','Andrea','Carolina','Lopez','Rivera','andrea.lopez@gmail.com','4ndr3@', '2002-07-08','98237059'),
+
 
 INSERT INTO Paises(
     nombre,
@@ -799,4 +800,103 @@ VALUES (19,'Sin determinar')
 INSERT INTO Direcciones (Id_Ciudad, colonia, calle, referencia)
 VALUES (21, 'Sin dirección', NULL, 'Sin dirección registrada');
 
-select * from Proveedores
+
+INSERT INTO personas (primer_nombre, primer_apellido, fecha_nacimiento, estado)
+VALUES ('Consumidor', 'Final', '2000-01-01', 1);
+
+INSERT INTO Clientes (Id_Persona, rtn, Id_Direccion, razon_social)
+VALUES (
+    25,
+    NULL,
+    (SELECT Id_Direccion FROM Direcciones ORDER BY Id_Direccion LIMIT 1),
+    'Consumidor Final'
+);
+
+INSERT INTO Inventarios (
+    Id_Producto,
+    Id_Sucursal,
+    id_lote_vencimiento,
+    stock_actual
+)
+SELECT
+    p.Id_Producto,
+    s.Id_Sucursal,
+    ((p.Id_Producto + s.Id_Sucursal - 2) % 20) + 1 AS id_lote_vencimiento,
+    (30 + floor(random() * 71))::NUMERIC(10, 2) AS stock_actual
+FROM Productos p
+CROSS JOIN Sucursales s
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM Inventarios i
+    WHERE i.Id_Producto = p.Id_Producto
+    AND i.Id_Sucursal = s.Id_Sucursal
+);
+
+INSERT INTO Roles_Empleados (nombre, descripcion, estado)
+VALUES ('Tienda en Linea', 'Canal de ventas web', 1);
+
+INSERT INTO Turnos_Empleados (tipo_turno, hora_inicio, hora_finalizacion, descripcion)
+VALUES ('Virtual', '00:00:00', '23:59:59', 'Operacion continua en linea');
+
+INSERT INTO Personas (
+    dni,
+    primer_nombre,
+    segundo_nombre,
+    primer_apellido,
+    segundo_apellido,
+    correo,
+    contrasena_hash,
+    fecha_nacimiento,
+    estado,
+    telefono
+)
+VALUES (
+    NULL,
+    'Tienda',
+    'En',
+    'Linea',
+    NULL,
+    'tienda.linea@valora.hn',
+    NULL,
+    NULL,
+    1,
+    NULL
+);
+
+INSERT INTO Empleados (
+    codigo_empleado,
+    Id_Persona,
+    salario_base,
+    fecha_contratacion,
+    Id_RolEmpleado,
+    Id_TurnoEmpleado,
+    Id_Sucursal
+)
+VALUES (
+    'WEB001',
+    (SELECT Id_Persona FROM Personas WHERE correo = 'tienda.linea@valora.hn' ORDER BY Id_Persona DESC LIMIT 1),
+    1.00,
+    CURRENT_DATE,
+    (SELECT Id_RolEmpleado FROM Roles_Empleados WHERE nombre = 'Tienda en Linea' ORDER BY Id_RolEmpleado DESC LIMIT 1),
+    (SELECT Id_TurnoEmpleado FROM Turnos_Empleados WHERE tipo_turno = 'Virtual' ORDER BY Id_TurnoEmpleado DESC LIMIT 1),
+    1
+);
+
+INSERT INTO Personas 
+(   dni,
+    primer_nombre,
+    segundo_nombre,
+    primer_apellido,
+    segundo_apellido,
+    correo,
+    contrasena_hash,
+    fecha_nacimiento,
+    telefono)
+values
+('0806196000023','Maria','Alejandra','Matute','Lopez','maria.matute@gmail.com','m445yi89','1960-07-08','99990999')
+
+INSERT INTO Clientes(
+    Id_Persona,
+    Id_Direccion
+) VALUES
+(27,1)
