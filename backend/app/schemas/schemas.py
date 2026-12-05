@@ -501,17 +501,20 @@ class OfertaOut(OutBase):
 class ProductoOfertaCreate(BaseModel):
     Id_Productos: int
     Id_Oferta: int
+    estado: int = 1
 
 
 class ProductoOfertaUpdate(BaseModel):
     Id_Productos: int
     Id_Oferta: int
+    estado: Estado | None = None
 
 
 class ProductoOfertaOut(OutBase):
     Id_ProductosOfertas: int
     Id_Productos: int
     Id_Oferta: int
+    estado: int
 
 
 class ProveedorCreate(BaseModel):
