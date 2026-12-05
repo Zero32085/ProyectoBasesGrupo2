@@ -15,17 +15,17 @@ def get_inventario_existente(db: Session, id_producto: int, id_sucursal: int, id
     return db.query(Inventario).filter(
         Inventario.Id_Producto == id_producto,
         Inventario.Id_Sucursal == id_sucursal,
-        Inventario.Id_lote_vencimiento == id_lote
+        Inventario.Id_LoteVencimiento == id_lote
     ).first()
 
 def crear_inventarios(db: Session, data: InventarioCreate) -> Inventario | None:
-    if get_inventario_existente(db, data.Id_Producto, data.Id_Sucursal, data.Id_lote_vencimiento):
+    if get_inventario_existente(db, data.Id_Producto, data.Id_Sucursal, data.Id_LoteVencimiento):
         return None
 
     nuevo_inventario = Inventario(
         Id_Producto=data.Id_Producto,
         Id_Sucursal=data.Id_Sucursal,
-        Id_lote_vencimiento=data.Id_lote_vencimiento,
+        Id_LoteVencimiento=data.Id_LoteVencimiento,
         stock_actual=data.stock_actual
     )
 

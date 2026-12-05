@@ -1,6 +1,4 @@
-from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
-from sqlalchemy.exc import IntegrityError
 from app.models.models import Producto
 from app.schemas.schemas import ProductoCreate, ProductoUpdate
 
@@ -73,36 +71,18 @@ def actualizar_producto (db:Session, id:int, data:ProductoUpdate) -> Producto | 
 
     return prod    
 
-def eliminar_producto(db: Session, id_producto: int) -> dict:
-    producto = (
-        db.query(Producto)
-        .filter(Producto.Id_Producto == id_producto)
-        .first()
-    )
-    if not producto:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Producto no encontrado",
-        )
+def eliminar_producto(db:Session, id:int) -> bool|None:
+    prod= get_producto_id(db, id)
 
-    try:
-        db.delete(producto)
-        db.commit()
-        return {"mensaje": "Producto eliminado correctamente", "id_producto": id_producto}
-    except HTTPException:
-        raise
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="No se puede eliminar el producto porque está asociado a inventarios, compras o facturas",
-        )
-    except Exception as e:
-        db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error al eliminar el producto: {str(e)}",
-        )    
+    if prod is None:
+        return None
+
+    db.delete(prod)
+    db.commit()
+
+    return True
+
+    
 
 
 

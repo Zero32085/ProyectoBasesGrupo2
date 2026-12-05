@@ -11,7 +11,7 @@ def get_ofertas_id(db:Session, id:int) -> Oferta | None:
 def get_ofertas_nombre(db: Session, nombre: str) -> Oferta | None:
     return db.query(Oferta).filter(Oferta.nombre==nombre).first()
 
-def crear_ofertas(db:Session, data: OfertaCreate) -> Oferta | None:
+def crear_oferta(db:Session, data: OfertaCreate) -> Oferta | None:
     if get_ofertas_nombre(db, data.nombre):
         return None
     
@@ -52,3 +52,16 @@ def actualizar_oferta (db:Session, id:int, data:OfertaUpdate) -> Oferta | None:
     db.refresh(oferta)
 
     return oferta
+
+def eliminar_oferta (db:Session, id: int)-> bool | None:
+    oferta = get_ofertas_id(db, id)
+
+    if oferta is None:
+        return None
+
+    db.delete(oferta)
+    db.commit()
+
+    return True
+
+ 

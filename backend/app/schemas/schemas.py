@@ -2,7 +2,7 @@ from datetime import date, time, datetime
 from decimal import Decimal
 from typing import Annotated, Optional
 from pydantic import (
-    BaseModel, ConfigDict, EmailStr, Field, model_validator,
+    AliasChoices, BaseModel, ConfigDict, EmailStr, Field, model_validator,
 )
 from ..validaciones import (
     ValidacionProductoMixin,
@@ -687,7 +687,9 @@ class InventarioOut(OutBase):
     Id_Inventario: int
     Id_Producto: int
     Id_Sucursal: int
-    Id_LoteVencimiento: int
+    Id_LoteVencimiento: int = Field(
+        validation_alias=AliasChoices("Id_LoteVencimiento", "Id_lote_vencimiento")
+    )
     stock_actual: Decimal
 
 

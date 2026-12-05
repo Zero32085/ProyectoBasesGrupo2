@@ -1,92 +1,57 @@
 const API_URL = "http://127.0.0.1:8000";
 
-function formatearDetail(detail) {
-    if (typeof detail === "string") {
-        return detail;
-    }
-
-    if (Array.isArray(detail) && detail.length > 0) {
-        const partes = detail
-            .map((err) => {
-                if (typeof err === "string") {
-                    return err;
-                }
-                const msg = (err?.msg || "").replace(/^Value error,\s*/i, "").trim();
-                if (!msg) {
-                    return null;
-                }
-                const ultimoCampo = Array.isArray(err?.loc)
-                    ? err.loc[err.loc.length - 1]
-                    : null;
-                const esCampoReal = ultimoCampo && ultimoCampo !== "body";
-                return esCampoReal ? `${ultimoCampo}: ${msg}` : msg;
-            })
-            .filter(Boolean);
-
-        return partes.length > 0
-            ? partes.join(" | ")
-            : "Ocurrió un error en la solicitud";
-    }
-
-    if (detail && typeof detail === "object") {
-        return detail.msg || detail.message || "Ocurrió un error en la solicitud";
-    }
-
-    return "Ocurrió un error en la solicitud";
-}
-
-async function peticion(ruta, metodo, body) {
-    const opciones = {
+async function peticion(ruta, metodo, body){
+    const res = await fetch(`${API_URL}${ruta}`, {
         method: metodo,
         headers: {
             "Content-Type": "application/json"
-        }
-    };
+        },
+        body: JSON.stringify(body)
+    });
 
-    if (body !== undefined) {
-        opciones.body = JSON.stringify(body);
-    }
+    const data = await res.json();
 
-    const res = await fetch(`${API_URL}${ruta}`, opciones);
-
-    let data = null;
-    try {
-        data = await res.json();
-    } catch {
-        data = null;
-    }
-
-    if (!res.ok) {
-        throw new Error(formatearDetail(data?.detail));
+    if(!res.ok){
+        throw new Error(
+            typeof data.detail === "string"
+                ? data.detail
+                : "Ocurrió un error en la solicitud"
+        );
     }
 
     return data;
 }
 
-function getInventarios() {
+function getInventarios(){
     return peticion("/inventarios", "GET");
 }
 
-function crearInventario(inventario) {
+function crearInventario(inventario){
     return peticion("/inventarios/registro", "POST", inventario);
 }
 
-function actualizarInventario(id, inventario) {
+function actualizarInventario(id, inventario){
     return peticion(`/inventarios/${id}`, "PUT", inventario);
 }
 
-function eliminarInventario(id) {
-    return peticion(`/inventarios/${id}`, "DELETE");
+function eliminarInventario(id, inventario){
+    return peticion(`/inventarios/${id}`, "DELETE", inventario);
 }
 
-function getVistaInventarios() {
+function getVistaInventarios(){
     return peticion("/inventarios/vista", "GET");
 }
+
+function getMonitorVencimientos(){
+    return peticion("/inventarios/monitorvencimientos", "GET");
+}
+
 
 export {
     getInventarios,
     crearInventario,
     actualizarInventario,
+    getVistaInventarios,
     eliminarInventario,
-    getVistaInventarios
+    getMonitorVencimientos
 };

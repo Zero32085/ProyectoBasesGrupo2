@@ -13,7 +13,7 @@ def get_marcas_nombre(db: Session, nombre: str) -> Marca | None:
     return db.query(Marca).filter(Marca.nombre==nombre).first()
 
 
-def crear_marcas(db:Session, data: MarcaCreate) -> Marca | None:
+def crear_marca(db:Session, data: MarcaCreate) -> Marca | None:
     if get_marcas_nombre(db, data.nombre):
         return None
     
@@ -29,7 +29,7 @@ def crear_marcas(db:Session, data: MarcaCreate) -> Marca | None:
 
     return nueva_marca
 
-def actualizar_Marcas (db:Session, id:int, data:MarcaUpdate) -> Marca | None:
+def actualizar_marca (db:Session, id:int, data:MarcaUpdate) -> Marca | None:
     mar = get_marcas_id(db, id)
 
     if mar is None:
@@ -48,3 +48,15 @@ def actualizar_Marcas (db:Session, id:int, data:MarcaUpdate) -> Marca | None:
     db.refresh(mar)
 
     return mar
+
+
+def eliminar_marca (db: Session, id:int) -> bool |None:
+    mar = get_marcas_id(db, id)
+    
+    if mar is None:
+        return None
+
+    db.delete(mar)
+    db.commit()
+
+    return True
