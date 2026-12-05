@@ -38,3 +38,14 @@ export function registrarPedidoDomicilio(payload) {
 export function getPedidoDomicilioPorFactura(idFactura) {
     return peticion(`/pedidos-domicilio/factura/${idFactura}`, "GET");
 }
+
+// Lista los pedidos a domicilio. Con estado = 1 solo trae los "En camino".
+export function listarPedidosDomicilio(estado) {
+    const consulta = estado ? `?estado=${estado}` : "";
+    return peticion(`/pedidos-domicilio${consulta}`, "GET");
+}
+
+// Marca un pedido como entregado (estado 2) y registra la hora de entrega.
+export function marcarPedidoEntregado(idPedido) {
+    return peticion(`/pedidos-domicilio/${idPedido}/entregar`, "PATCH");
+}
