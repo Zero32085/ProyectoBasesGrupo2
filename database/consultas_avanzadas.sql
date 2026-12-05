@@ -94,7 +94,7 @@ INNER JOIN Productos p
 INNER JOIN Ofertas o
     ON po.Id_Oferta = o.Id_Oferta;
 
-ALTER TABLE direcciones ADD estado INT NOT NULL DEFAULT 1
+ALTER TABLE direcciones ADD estado INT NOT NULL DEFAULT 1;
 
 --nombre: Listado_de_Facturas
 SELECT
@@ -208,3 +208,8 @@ JOIN productos AS pro
 ON pro.id_producto = df.id_producto
 WHERE df.id_factura = :id_factura
 ORDER BY df.id_detalle ASC;
+
+
+SELECT table_name
+FROM information_schema.tables
+WHERE table_name IN ('productosofertas', 'productos_ofertas');
