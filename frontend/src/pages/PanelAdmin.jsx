@@ -16,6 +16,8 @@ import MonitorLotes from "./MonitorLotes";
 import DashboardGerencial from "./DashboardGerencial";
 import "./PanelAdmin.css";
 import PedidosDomicilio from "./PedidosDomicilio";
+import Empleados from "./Empleados";
+import Clientes from "./Clientes";
 
 export default function PanelAdmin({onCerrarSesion}){
 
@@ -74,6 +76,14 @@ export default function PanelAdmin({onCerrarSesion}){
 
                     <button onClick={() => setPagina("proveedores")}>
                         Proveedores
+                    </button>
+
+                    <button onClick={() => setPagina("empleados")}>
+                        Empleados
+                    </button>
+
+                    <button onClick={() => setPagina("clientes")}>
+                        Clientes
                     </button>
 
                     <button onClick={() => setPagina("direcciones")}>
@@ -172,6 +182,18 @@ export default function PanelAdmin({onCerrarSesion}){
                             </button>
 
                             <button className="admin-tarjeta"
+                                onClick={() => setPagina("empleados")}>
+                                <h3>Empleados</h3>
+                                <p>Administrar empleados</p>
+                            </button>
+
+                            <button className="admin-tarjeta"
+                                onClick={() => setPagina("clientes")}>
+                                <h3>Clientes</h3>
+                                <p>Administrar clientes</p>
+                            </button>
+
+                            <button className="admin-tarjeta"
                                 onClick={() => setPagina("direcciones")}>
                                 <h3>Direcciones</h3>
                                 <p>Administrar direcciones</p>
@@ -225,6 +247,10 @@ export default function PanelAdmin({onCerrarSesion}){
                 {pagina === "marcas" && <Marcas/>}
 
                 {pagina === "proveedores" && <Proveedores/>}
+                
+                {pagina === "empleados" && <Empleados/>}
+                
+                {pagina === "clientes" && <Clientes/>}
 
                 {pagina === "direcciones" && <Direcciones/>}
 
