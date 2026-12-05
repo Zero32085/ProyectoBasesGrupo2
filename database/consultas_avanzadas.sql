@@ -209,7 +209,3 @@ ON pro.id_producto = df.id_producto
 WHERE df.id_factura = :id_factura
 ORDER BY df.id_detalle ASC;
 
-
-SELECT table_name
-FROM information_schema.tables
-WHERE table_name IN ('productosofertas', 'productos_ofertas');
