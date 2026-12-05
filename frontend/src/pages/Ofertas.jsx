@@ -139,7 +139,7 @@ export default function Ofertas(){
                 + Nueva oferta
             </button>
 
-            {error && (
+            {error && !mostrarFormulario && (
                 <p className="admin-error">{error}</p>
             )}
 
@@ -236,6 +236,10 @@ export default function Ofertas(){
                         </div>
 
                     </div>
+                    
+                    {error && (
+                        <p className="admin-error">{error}</p>
+                    )}
 
                     <div className="admin-formulario-botones">
                         <button

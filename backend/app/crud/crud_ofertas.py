@@ -1,8 +1,18 @@
 from sqlalchemy.orm import Session
 from app.models.models import Oferta
 from app.schemas.schemas import OfertaCreate, OfertaUpdate
+from datetime import date
+
+def desactivar_ofertas_vencidas(db: Session):
+    db.query(Oferta).filter(
+        Oferta.fecha_fin < date.today(),
+        Oferta.estado == 1
+    ).update({Oferta.estado: 0})
+
+    db.commit()
 
 def get_ofertas(db: Session) ->list[Oferta] | None:
+    desactivar_ofertas_vencidas(db)
     return db.query(Oferta).all()
 
 def get_ofertas_id(db:Session, id:int) -> Oferta | None:

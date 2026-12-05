@@ -1,6 +1,7 @@
 from sqlalchemy.orm import Session
 from app.models.models import ProductoOferta, Producto, Oferta
 from app.schemas.schemas import ProductoOfertaCreate, ProductoOfertaUpdate
+from datetime import date
 
 
 def get_productos_ofertas(db: Session) -> list[ProductoOferta]:
@@ -20,9 +21,14 @@ def crear_producto_oferta(db: Session, data: ProductoOfertaCreate) -> ProductoOf
     if not db.get(Producto, data.Id_Productos):
         return None
     
-    if not db.get(Oferta, data.Id_Oferta):
-       return None
-    
+    oferta = db.get(Oferta, data.Id_Oferta)
+
+    if oferta is None:
+        return None
+
+    if oferta.estado != 1 or oferta.fecha_fin < date.today():
+        return None
+        
     if get_producto_oferta_existente(db, data.Id_Productos, data.Id_Oferta):
         return None
 
@@ -44,8 +50,14 @@ def actualizar_producto_oferta(db: Session, id: int, data: ProductoOfertaUpdate)
     if not db.get(Producto, data.Id_Productos):
         return None
     
-    if not db.get(Oferta, data.Id_Oferta):
+    oferta = db.get(Oferta, data.Id_Oferta)
+
+    if oferta is None:
         return None
+
+    if oferta.estado != 1 or oferta.fecha_fin < date.today():
+        return None
+        
     producto_oferta_existente = get_producto_oferta_existente(db, data.Id_Productos, data.Id_Oferta)
 
     if (producto_oferta_existente and producto_oferta_existente.Id_ProductosOfertas != id):

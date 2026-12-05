@@ -17,6 +17,7 @@ import Compras from "./Compras";
 import MonitorLotes from "./MonitorLotes";
 import DashboardGerencial from "./DashboardGerencial";
 import "./styles/PanelAdmin.css";
+import PedidosDomicilio from "./PedidosDomicilio";
 
 export default function PanelAdmin({onCerrarSesion}){
 
@@ -56,6 +57,9 @@ export default function PanelAdmin({onCerrarSesion}){
 
                     <button onClick={() => setPagina("monitor_lotes")}>
                         Monitor de lotes
+                    </button>
+                    <button onClick={() => setPagina("pedidos_domicilio")}>
+                        Pedidos a domicilio
                     </button>
 
                     <button onClick={() => setPagina("compras")}>
@@ -217,6 +221,8 @@ export default function PanelAdmin({onCerrarSesion}){
                 {pagina === "inventario" && <Inventario/>}
 
                 {pagina === "monitor_lotes" && <MonitorLotes/>}
+
+                {pagina === "pedidos_domicilio" && <PedidosDomicilio/>}
 
                 {pagina === "compras" && <Compras/>}
 

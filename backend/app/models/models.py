@@ -491,7 +491,7 @@ class SesionCaja(Base):
 
 
 class RepartidorExterno(Base):
-    __tablename__ = "repartidorexterno"
+    __tablename__ = "repartidor_externo"
 
     Id_RepartidorExterno = Column("id_repartidorexterno", Integer, primary_key=True, nullable=False)
     Id_Persona = Column("id_persona", Integer, ForeignKey("personas.id_persona"), nullable=False)
@@ -504,15 +504,15 @@ class PedidoADomicilio(Base):
     __tablename__ = "pedido_a_domicilio"
     __table_args__ = (
         CheckConstraint("tarifa > 0", name="ck_tarifa"),
-        CheckConstraint("estado_entrega IN (0, 1)", name="ck_estado_pedido"),
+        CheckConstraint("estado_entrega IN (1, 2)", name="ck_estado_pedido"),
         CheckConstraint(
-            "estado_entrega <> 1 OR (hora_salida IS NOT NULL AND hora_entrega IS NOT NULL AND hora_entrega >= hora_salida)",
+            "estado_entrega <> 2 OR (hora_salida IS NOT NULL AND hora_entrega IS NOT NULL AND hora_entrega >= hora_salida)",
             name="ck_pedido_domicilio_horas_completado",
         ),
     )
 
     Id_PedidoADomicilio = Column("id_pedidoadomicilio", Integer, primary_key=True, nullable=False)
-    Id_Repartidor = Column("id_repartidor", Integer, ForeignKey("repartidorexterno.id_repartidorexterno"), nullable=False)
+    Id_Repartidor = Column("id_repartidor", Integer, ForeignKey("repartidor_externo.id_repartidorexterno"), nullable=False)
     Id_Factura = Column("id_factura", Integer, ForeignKey("facturas.id_factura"), nullable=False)
     nombre_destinatario = Column(String(50), nullable=False)
     tarifa = Column(Numeric(8, 2), nullable=False)
