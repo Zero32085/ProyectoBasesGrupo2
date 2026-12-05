@@ -79,16 +79,19 @@ LEFT JOIN Pagos_Facturas pf ON pf.Id_Factura = f.Id_Factura
 LEFT JOIN Metodos_Pagos mp  ON mp.Id_Metodo_Pago = pf.Id_Metodo_Pago
 GROUP BY s.Id_Sesion, c.Id_Caja, e.Id_Empleado, p.Id_Persona, t.Id_TurnoEmpleado;
 
+ALTER TABLE productos_ofertas ADD estado INT NOT NULL DEFAULT 1
+
 --productos con ofertas
-CREATE VIEW vw_productos_ofertas AS
+CREATE OR REPLACE VIEW vw_productos_ofertas AS
 SELECT
     po.Id_ProductosOfertas,
     po.Id_Productos,
     po.Id_Oferta,
     p.nombre AS producto,
     o.nombre AS oferta,
-    o.porcentaje_descuento
-FROM ProductosOfertas po
+    o.porcentaje_descuento,
+	po.estado
+FROM productos_ofertas po
 INNER JOIN Productos p
     ON po.Id_Productos = p.Id_Producto
 INNER JOIN Ofertas o
