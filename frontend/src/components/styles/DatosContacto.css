@@ -1,0 +1,31 @@
+.tienda-footer {
+    width: 100%;
+    background-color: #0B5D3B;
+    color: #FFF4E6;
+    display: flex;
+    flex-wrap: wrap;
+    gap: clamp(2rem, 10vw, 10rem);
+    padding: 2rem;
+    margin-top: 2rem;
+    justify-content: center;
+    text-align: left;
+    align-items: flex-start;
+}
+
+.footer-contacto,
+.footer-horario {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.tienda-footer h3 {
+    font-size: 1rem;
+    margin-bottom: 0.7rem;
+    font-weight: 600;
+}
+
+.tienda-footer p {
+    font-size: 0.8rem;
+    margin-bottom: 0.3rem;
+}

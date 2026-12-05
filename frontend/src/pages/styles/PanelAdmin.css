@@ -1,0 +1,470 @@
+/* Panel administrativo */
+
+.admin-panel {
+    display: flex;
+    min-height: 100vh;
+    background-color: var(--crema-fondo);
+    color: var(--gris-texto);
+    text-align: left;
+}
+
+/* Menú lateral */
+
+.admin-menu {
+    width: 220px;
+    flex-shrink: 0;
+    background-color: var(--verde-principal);
+    color: white;
+    padding: 25px 20px;
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    box-sizing: border-box;
+    align-self: flex-start;
+    height: 100vh;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+.admin-menu h1 {
+    font-size: 28px;
+    margin-bottom: 5px;
+    color: white;
+}
+
+.admin-menu p {
+    font-size: 14px;
+    margin-bottom: 30px;
+}
+
+.admin-menu nav {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.admin-menu button {
+    background-color: transparent;
+    color: white;
+    border: none;
+    padding: 12px;
+    border-radius: 6px;
+    text-align: left;
+    cursor: pointer;
+    font-size: 15px;
+}
+
+.admin-menu button:hover {
+    background-color: var(--verde-secundario);
+}
+
+.admin-menu .admin-salir {
+    margin-top: 20px;
+    background-color: var(--naranja-acento);
+    text-align: center;
+    flex-shrink: 0;
+}
+
+/* Contenido principal */
+
+.admin-contenido {
+    flex: 1;
+    min-width: 0;
+    padding: 30px;
+}
+
+.admin-contenido h2 {
+    color: var(--verde-principal);
+    margin-bottom: 10px;
+}
+
+/* Tarjetas de inicio */
+
+.admin-tarjetas {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-top: 30px;
+}
+
+.admin-tarjeta {
+    background-color: var(--blanco-tarjeta);
+    border: 1px solid var(--borde-suave);
+    border-radius: 12px;
+    padding: 30px 15px;
+    color: var(--verde-principal);
+    cursor: pointer;
+    text-align: center;
+}
+
+.admin-tarjeta:hover {
+    border-color: var(--verde-secundario);
+}
+
+.admin-tarjeta h3 {
+    margin-bottom: 10px;
+}
+
+.admin-tarjeta p {
+    color: var(--gris-texto);
+    font-size: 14px;
+}
+
+/* Buscador */
+
+.admin-buscador {
+    display: flex;
+    gap: 10px;
+    margin: 20px 0;
+}
+
+.admin-buscador input {
+    flex: 1;
+    padding: 10px;
+    border: 1px solid var(--borde-suave);
+    border-radius: 6px;
+    background-color: white;
+    color: var(--gris-texto);
+}
+
+/* Tablas */
+
+.admin-tabla {
+    width: 100%;
+    border-collapse: collapse;
+    background-color: white;
+    margin-top: 20px;
+    font-size: 14px;
+}
+
+.admin-tabla th {
+    background-color: var(--verde-principal);
+    color: white;
+    padding: 12px;
+    text-align: left;
+}
+
+.admin-tabla td {
+    padding: 12px;
+    border-bottom: 1px solid #ddd;
+    color: var(--gris-texto);
+}
+
+.admin-tabla tbody tr:hover {
+    background-color: var(--crema-fondo);
+}
+
+/* Botones */
+
+.admin-btn-nuevo,
+.admin-btn-editar,
+.admin-btn-cancelar,
+.admin-btn-eliminar {
+    border: none;
+    border-radius: 5px;
+    padding: 8px 12px;
+    margin-left: 8px;
+    cursor: pointer;
+    color: white;
+    font-size: 14px;
+}
+
+.admin-btn-nuevo {
+    background-color: var(--verde-principal);
+}
+
+.admin-btn-editar {
+    background-color: #9fa0a4;
+}
+
+.admin-btn-eliminar {
+    background-color: #dc3545;
+    color: white;
+}
+
+.admin-btn-cancelar {
+    background-color: #777;
+}
+
+.admin-btn-nuevo:hover,
+.admin-btn-editar:hover,
+.admin-btn-cancelar:hover,
+.admin-btn-eliminar:hover {
+    opacity: 0.85;
+}
+
+/* Formularios */
+
+.admin-formulario {
+    background-color: white;
+    border: 1px solid var(--borde-suave);
+    border-radius: 10px;
+    padding: 25px;
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 500px;
+    margin: 20px auto;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.admin-formulario h3 {
+    color: var(--verde-principal);
+    margin-bottom: 10px;
+}
+
+.admin-formulario label {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.admin-formulario input,
+.admin-formulario textarea,
+.admin-formulario select {
+    padding: 10px;
+    border: 1px solid var(--borde-suave);
+    border-radius: 6px;
+    background-color: white;
+    color: var(--gris-texto);
+    font-family: inherit;
+    font-size: 14px;
+}
+
+.admin-formulario textarea {
+    min-height: 80px;
+    resize: vertical;
+}
+
+.admin-formulario-botones {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+/* Mensajes de error */
+
+.admin-error {
+    color: #b91c1c;
+    background-color: #fee2e2;
+    padding: 12px;
+    border-radius: 6px;
+    margin-top: 15px;
+}
+
+
+.admin-logo {
+    width: 160px;
+    height: auto;
+    align-self: center;
+    margin-bottom: 35px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.admin-formulario > div:not(.admin-formulario-botones) {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+}
+
+.admin-formulario input,
+.admin-formulario select,
+.admin-formulario textarea {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.admin-formulario input,
+.admin-formulario select {
+    height: 40px;
+}
+
+/*Ventana para mostrar formulario*/
+.admin-panel .admin-modal {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+.admin-modal .admin-formulario {
+    width: 100%;
+    max-width: 500px;
+    max-height: 90vh;
+    overflow-y: auto;
+    margin: 0;
+    box-sizing: border-box;
+}
+
+.dashboard-gerencial {
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.dashboard-gerencial > button {
+    align-self: flex-start;
+    margin-left: 0;
+}
+
+.dashboard-reporte {
+    background-color: white;
+    border: 1px solid var(--borde-suave);
+    border-radius: 12px;
+    padding: 25px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.dashboard-reporte h3 {
+    color: var(--verde-principal);
+    font-size: 18px;
+    margin-bottom: 15px;
+}
+
+.dashboard-reporte h4 {
+    color: var(--gris-texto);
+    margin: 15px 0;
+}
+
+.dashboard-grafico {
+    width: 100%;
+    min-width: 0;
+    margin: 15px 0;
+}
+
+.dashboard-gerencial .admin-tabla-contenedor {
+    width: 100%;
+    overflow-x: auto;
+}
+
+/*formulario de las compras*/
+
+.admin-panel div:has(> section > .resumen-modal-compra) {
+    width: 100%;
+    max-width: 1100px !important;
+    border-radius: 12px !important;
+    box-sizing: border-box;
+    scrollbar-width: thin;
+}
+
+/* Secciones del formulario */
+
+.admin-panel section:has(> .admin-formulario) {
+    margin-top: 20px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--borde-suave);
+}
+
+.admin-panel section:has(> .admin-formulario) h3 {
+    color: var(--verde-principal);
+    margin-bottom: 15px;
+    font-size: 16px;
+}
+
+/* Distribución de campos en columnas */
+
+.admin-panel section > .admin-formulario {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit, minmax(min(100%, 230px), 1fr)
+    );
+    max-width: none;
+    width: 100%;
+    margin: 15px 0;
+    padding: 0;
+    border: none;
+    gap: 15px;
+    align-items: end;
+}
+
+.admin-panel section > .admin-formulario > div {
+    min-width: 0;
+}
+
+/* Botón agregar detalle */
+
+.admin-panel form:has(#modal-producto) > div:last-child {
+    grid-column: 1 / -1;
+    align-items: flex-end;
+}
+
+/* Porcentaje ISV */
+
+#modal-porcentaje-isv {
+    background-color: white;
+    border: 1px solid var(--borde-suave);
+    border-radius: 6px;
+    padding: 10px;
+    height: 40px;
+    box-sizing: border-box;
+    color: var(--verde-principal);
+    font-weight: 600;
+}
+
+/* Tabla de detalles */
+
+section:has(> .resumen-modal-compra) .admin-tabla-contenedor {
+    width: 100%;
+    overflow-x: auto;
+}
+
+section:has(> .resumen-modal-compra) .admin-tabla {
+    white-space: nowrap;
+}
+
+/* Resumen de totales */
+
+.resumen-modal-compra {
+    background-color: white;
+    border: 1px solid var(--borde-suave);
+    border-radius: 10px;
+    padding: 20px;
+    width: 100%;
+    max-width: 300px;
+    margin: 20px 0 20px auto;
+    box-sizing: border-box;
+}
+
+.resumen-modal-fila {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 8px 0;
+    font-size: 14px;
+}
+
+.resumen-modal-fila.total {
+    border-top: 1px solid var(--borde-suave);
+    color: var(--verde-principal);
+    font-size: 18px;
+    font-weight: bold;
+    margin-top: 8px;
+}
+
+/* Botones inferiores */
+
+section:has(> .resumen-modal-compra) > div:last-child {
+    display: inline-flex;
+}
+
+section:has(> .resumen-modal-compra) > button,
+section:has(> .resumen-modal-compra) > div:last-child > button {
+    padding: 10px 20px;
+}

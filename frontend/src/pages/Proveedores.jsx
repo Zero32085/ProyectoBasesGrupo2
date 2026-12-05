@@ -345,40 +345,12 @@ export default function Proveedor() {
       {errorMsg && !mostrarFormulario && <p className="admin-error">{errorMsg}</p>}
 
       {mostrarFormulario && (
-        <div
-          onClick={cancelarFormulario}
-          style={{
-            position: "fixed",
-            inset: 0,
-            backgroundColor: "rgba(0, 0, 0, 0.5)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 1000,
-            padding: "16px",
-            overflowY: "auto",
-          }}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              backgroundColor: "#fff",
-              borderRadius: "8px",
-              padding: "24px",
-              width: "100%",
-              maxWidth: "900px",
-              maxHeight: "90vh",
-              overflowY: "auto",
-            }}
-          >
-            <form className="admin-formulario" onSubmit={guardarProveedor}>
-              <h3>
-                {cargandoEdicion
-                  ? "Cargando proveedor..."
-                  : editandoId !== null
-                  ? "Editar proveedor"
-                  : "Nuevo proveedor"}
-              </h3>
+          <div className="admin-modal" onClick={cancelarFormulario}>
+              <form
+                  className="admin-formulario"
+                  onSubmit={guardarProveedor}
+                  onClick={(e) => e.stopPropagation()}
+              >
 
               <label htmlFor="n_rs-prov">* Nombre Completo o Razon Social</label>
               <input
@@ -585,7 +557,6 @@ export default function Proveedor() {
               </div>
             </form>
           </div>
-        </div>
       )}
 
       <div className="admin-tabla-contenedor">
@@ -630,7 +601,7 @@ export default function Proveedor() {
                     </button>
                     <button
                       type="button"
-                      className="admin-btn-cancelar"
+                      className="admin-btn-eliminar"
                       disabled={eliminandoId === prov.Id_Proveedor}
                       onClick={() => EliminarProveedor(prov)}
                     >

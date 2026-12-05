@@ -535,7 +535,7 @@ function obtenerFechaHoyLocal() {
                     </button>
                     <button
                       type="button"
-                      className="admin-btn-cancelar"
+                      className="admin-btn-eliminar"
                       onClick={() => EliminarCompra(compra)}
                       disabled={eliminandoId === compra.Id_Compra}
                     >

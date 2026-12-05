@@ -322,7 +322,7 @@ export default function MonitorLotes() {
 
                                     <button
                                         type="button"
-                                        className="admin-btn-cancelar"
+                                        className="admin-btn-eliminar"
                                         onClick={() => abrirFormularioMerma(lote)}
                                     >
                                         Dar de baja

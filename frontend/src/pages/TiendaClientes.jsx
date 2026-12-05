@@ -11,6 +11,9 @@ import NavBar from "../components/NavBar";
 import SelectorCategorias from "../components/SelectorCategorias";
 import TicketClientePrivado from "../components/TicketClientePrivado";
 import "./styles/TiendaClientes.css";
+import Carrusel from "../components/Carrusel";
+import DatosContacto from "../components/DatosContacto";
+import SelectorSucursales from "../components/SelectorSucursales";
 
 const STORAGE_CARRITO_KEY = "valora_tienda_carrito";
 const STORAGE_SUCURSAL_KEY = "valora_tienda_sucursal";
@@ -368,6 +371,12 @@ export default function TiendaCliente({ usuarioActivo, onAbrirLogin, onCerrarSes
                 onCerrarSesion={handleCerrarSesionTienda}
             />
 
+            {busqueda.trim() === "" && (
+              <div className="contenedor-publicidad">
+                  <Carrusel />
+              </div>
+            )}
+
             <div className="tienda-contenido">
                 <main className="catalogo-seccion">
                     <div className="tienda-filtros-barra">
@@ -377,22 +386,12 @@ export default function TiendaCliente({ usuarioActivo, onAbrirLogin, onCerrarSes
                             onSeleccionar={setCategoriaActiva}
                         />
 
-                        <label>
-                            Sucursal:{" "}
-                            <select
-                                value={idSucursalActiva}
-                                onChange={(e) => handleCambiarSucursal(e.target.value)}
-                            >
-                                {sucursales.map((suc) => {
-                                    const idS = suc.Id_Sucursal ?? suc.id_sucursal;
-                                    return (
-                                        <option key={idS} value={String(idS)}>
-                                            {suc.nombre_sucursal}
-                                        </option>
-                                    );
-                                })}
-                            </select>
-                        </label>
+                        <SelectorSucursales
+                            sucursales={sucursales}
+                            idSucursalActiva={idSucursalActiva}
+                            onSeleccionar={handleCambiarSucursal}
+                        />
+
                     </div>
 
                     {cargando && <p>Cargando productos...</p>}
@@ -422,6 +421,7 @@ export default function TiendaCliente({ usuarioActivo, onAbrirLogin, onCerrarSes
                     errorAutorizacionSar={errorAutorizacionSar}
                 />
             </div>
+            <DatosContacto />
         </div>
     );
 }

@@ -139,14 +139,22 @@ export default function ProductosOfertas(){
                 + Asignar oferta
             </button>
 
-            {error && (
+            {error && !mostrarFormulario && (
                 <p className="admin-error">{error}</p>
             )}
 
             {mostrarFormulario && (
+                <div
+                    className="admin-modal"
+                    onClick={() => {
+                        setMostrarFormulario(false);
+                        setError("");
+                    }}
+                >
                 <form
                     className="admin-formulario admin-formulario-amplio"
                     onSubmit={guardarProductoOferta}
+                    onClick={(e) => e.stopPropagation()}
                 >
                     <h3>
                         {idProductoOferta === null
@@ -211,6 +219,10 @@ export default function ProductosOfertas(){
                         </div>
 
                     </div>
+                    
+                    {error && (
+                        <p className="admin-error">{error}</p>
+                    )}
 
                     <div className="admin-formulario-botones">
                         <button
@@ -232,6 +244,7 @@ export default function ProductosOfertas(){
                         </button>
                     </div>
                 </form>
+                </div>
             )}
 
             <div className="admin-tabla-contenedor">

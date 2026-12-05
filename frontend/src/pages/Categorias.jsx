@@ -125,14 +125,22 @@ export default function Categorias(){
                 + Nueva categoría
             </button>
 
-            {error && (
+            {error && !mostrarFormulario && (
                 <p className="admin-error">{error}</p>
             )}
 
             {mostrarFormulario && (
+                <div
+                    className="admin-modal"
+                    onClick={() => {
+                        setMostrarFormulario(false);
+                        setError("");
+                    }}
+                >
                 <form
                     className="admin-formulario"
                     onSubmit={guardarCategoria}
+                    onClick={(e) => e.stopPropagation()}
                 >
                     <h3>
                         {idCategoria === null
@@ -174,6 +182,10 @@ export default function Categorias(){
                         <option value={1}>Activo</option>
                         <option value={0}>Inactivo</option>
                     </select>
+                    
+                    {error && (
+                        <p className="admin-error">{error}</p>
+                    )}
 
                     <div className="admin-formulario-botones">
                         <button
@@ -195,6 +207,7 @@ export default function Categorias(){
                         </button>
                     </div>
                 </form>
+                </div>
             )}
 
             <table className="admin-tabla">

@@ -283,7 +283,7 @@ def crear_Oferta(data: OfertaCreate, db:Session = Depends(get_db)):
     )
 
 @app.put("/ofertas/{id}", response_model=OfertaOut)
-def actualizar_Oferta (id:int, data: OfertaUpdate, db:Session=Depends(get_db)):
+def actualizar_oferta (id:int, data: OfertaUpdate, db:Session=Depends(get_db)):
     oferta = crud_ofertas.actualizar_oferta(db,id,data)
 
     if not oferta:
@@ -542,19 +542,6 @@ def listar_monitor_vencimientos(db: Session = Depends(get_db)):
     return crud_monitor_lotes.monitor_vencimientos(db)
 
 
-#Inventarios
-@app.get("/inventarios", response_model=list[InventarioOut])
-def listar_inventarios(db: Session = Depends(get_db)):
-    return crud_inventarios.get_inventarios(db)
-
-@app.get("/inventarios/vista")
-def listar_vista_inventarios(db: Session = Depends(get_db)):
-    return db.execute(text("""
-        SELECT *
-        FROM vw_inventarios
-        ORDER BY id_inventario ASC
-    """)).mappings().all()
-
 @app.get("/inventarios/{id}", response_model=InventarioOut)
 def listar_inventarios_id(id: int, db: Session = Depends(get_db)):
     inventario = crud_inventarios.get_inventarios_id(db, id)
@@ -587,7 +574,7 @@ def crear_inventario(data: InventarioCreate, db: Session = Depends(get_db)):
 
 @app.put("/inventarios/{id}", response_model=InventarioOut)
 def actualizar_inventario(id: int, data: InventarioUpdate, db: Session = Depends(get_db)):
-    inventario = crud_inventarios.actualizar_inventarios(db, id, data)
+    inventario = crud_inventarios.actualizar_inventario(db, id, data)
 
     if not inventario:
         raise HTTPException(
@@ -686,7 +673,6 @@ def eliminar_producto_oferta(id:int, db:Session = Depends(get_db)):
         )
 
     return {"mensaje": "Producto oferta eliminado correctamente"}
-
 
 # Paises
 @app.post("/ubicaciones/paises/registro", response_model=PaisOut, status_code=status.HTTP_201_CREATED)

@@ -227,33 +227,15 @@ export default function Ciudades() {
       {!mostrarFormulario && errorMsg && <p className="admin-error">{errorMsg}</p>}
 
       {mostrarFormulario && (
-        <div
-          onClick={cancelarFormulario}
-          style={{
-            position: "fixed",
-            inset: 0,
-            backgroundColor: "rgba(0, 0, 0, 0.5)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 1000,
-            padding: "16px",
-            overflowY: "auto",
-          }}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              backgroundColor: "#fff",
-              borderRadius: "8px",
-              padding: "24px",
-              width: "100%",
-              maxWidth: "900px",
-              maxHeight: "90vh",
-              overflowY: "auto",
-            }}
-          >
-            <form className="admin-formulario" onSubmit={guardarCiudad}>
+            <div
+              className="admin-modal"
+              onClick={cancelarFormulario}
+            >
+                <form
+                  className="admin-formulario"
+                  onSubmit={guardarCiudad}
+                  onClick={(e) => e.stopPropagation()}
+                >
               <h3>
                 {cargandoEdicion
                   ? "Cargando ciudad..."
@@ -341,7 +323,6 @@ export default function Ciudades() {
               </div>
             </form>
           </div>
-        </div>
       )}
 
       <div className="admin-tabla-contenedor">
@@ -376,7 +357,7 @@ export default function Ciudades() {
                     </button>
                     <button
                       type="button"
-                      className="admin-btn-cancelar"
+                      className="admin-btn-eliminar"
                       disabled={eliminandoId === ciudad.Id_Ciudad}
                       onClick={() => EliminarCiudad(ciudad)}
                     >

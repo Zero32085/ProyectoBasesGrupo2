@@ -139,15 +139,23 @@ export default function Ofertas(){
                 + Nueva oferta
             </button>
 
-            {error && (
+            {error && !mostrarFormulario && (
                 <p className="admin-error">{error}</p>
             )}
 
             {mostrarFormulario && (
-                <form
-                    className="admin-formulario admin-formulario-amplio"
-                    onSubmit={guardarOferta}
+                <div
+                    className="admin-modal"
+                    onClick={() => {
+                        setMostrarFormulario(false);
+                        setError("");
+                    }}
                 >
+                    <form
+                        className="admin-formulario admin-formulario-amplio"
+                        onSubmit={guardarOferta}
+                        onClick={(e) => e.stopPropagation()}
+                    >
                     <h3>
                         {idOferta === null
                             ? "Nueva oferta"
@@ -228,6 +236,10 @@ export default function Ofertas(){
                         </div>
 
                     </div>
+                    
+                    {error && (
+                        <p className="admin-error">{error}</p>
+                    )}
 
                     <div className="admin-formulario-botones">
                         <button
@@ -249,6 +261,7 @@ export default function Ofertas(){
                         </button>
                     </div>
                 </form>
+                </div>
             )}
 
             <div className="admin-tabla-contenedor">

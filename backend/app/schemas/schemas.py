@@ -455,9 +455,9 @@ class ProductoUpdate(ValidacionProductoMixin, BaseModel):
 
 class ProductoOut(OutBase):
     Id_Producto: int
-    Id_Categoria: int
     Id_Sucursal: int
-    Id_Marca: int
+    Id_Categoria: int
+    Id_Marca: int 
     cod_barra: str
     nombre: str
     descripcion: str | None

@@ -2,6 +2,11 @@ import {useState} from "react";
 import Productos from "./Productos";
 import Inventario from "./Inventario";
 import Categorias from "./Categorias";
+import Marcas from "./Marcas";
+import Ofertas from "./Ofertas";
+import ProductosOfertas from "./ProductosOfertas";
+import "./styles/PanelAdmin.css";
+import logo from "../assets/Logo_blanco.png";
 import Proveedores from "./Proveedores";
 import Paises from "./Paises";
 import Departamentos from "./Departamentos";
@@ -9,12 +14,9 @@ import Ciudades from "./Ciudades";
 import Direcciones from "./Direcciones";
 import Sucursales from "./Sucursales";
 import Compras from "./Compras";
-import ProductosOfertas from "./ProductosOfertas";
-import Ofertas from "./Ofertas";
-import Marcas from "./Marcas";
 import MonitorLotes from "./MonitorLotes";
 import DashboardGerencial from "./DashboardGerencial";
-import "./PanelAdmin.css";
+import "./styles/PanelAdmin.css";
 import PedidosDomicilio from "./PedidosDomicilio";
 import Empleados from "./Empleados";
 import Clientes from "./Clientes";
@@ -27,14 +29,14 @@ export default function PanelAdmin({onCerrarSesion}){
         <div className="admin-panel">
 
             <aside className="admin-menu">
-                <h1>Valora</h1>
-                <p>Administrador</p>
+                <img
+                    src={logo}
+                    alt="Valora"
+                    className="admin-logo"
+                />
 
                 <nav>
-                    <button onClick={() => setPagina("dashboard_gerencial")}>
-                        Dashboard Gerencial
-                    </button>
-
+    
                     <button onClick={() => setPagina("inicio")}>
                         Inicio
                     </button>
@@ -66,12 +68,12 @@ export default function PanelAdmin({onCerrarSesion}){
                         Compras
                     </button>
 
-                    <button onClick={() => setPagina("marcas")}>
-                        Marcas
-                    </button>
-
                     <button onClick={() => setPagina("categorias")}>
                         Categorías
+                    </button>
+
+                    <button onClick={() => setPagina("marcas")}>
+                        Marcas
                     </button>
 
                     <button onClick={() => setPagina("proveedores")}>
@@ -105,6 +107,10 @@ export default function PanelAdmin({onCerrarSesion}){
                     <button onClick={() => setPagina("paises")}>
                         Paises
                     </button>
+
+                    <button onClick={() => setPagina("dashboard_gerencial")}>
+                        Dashboard Gerencial
+                    </button>
                 </nav>
 
                 <button className="admin-salir" onClick={onCerrarSesion}>
@@ -120,12 +126,6 @@ export default function PanelAdmin({onCerrarSesion}){
                         <p>Bienvenido al sistema de Valora</p>
 
                         <div className="admin-tarjetas">
-
-                            <button className="admin-tarjeta"
-                                onClick={() => setPagina("dashboard_gerencial")}>
-                                <h3>Dashboard Gerencial</h3>
-                                <p>Visualizar métricas y reportes</p>
-                            </button>
 
                             <button className="admin-tarjeta"
                                 onClick={() => setPagina("productos")}>
@@ -174,7 +174,7 @@ export default function PanelAdmin({onCerrarSesion}){
                                 <h3>Categorías</h3>
                                 <p>Administrar categorías</p>
                             </button>
-
+                         
                             <button className="admin-tarjeta"
                                 onClick={() => setPagina("proveedores")}>
                                 <h3>Proveedores</h3>
@@ -222,6 +222,12 @@ export default function PanelAdmin({onCerrarSesion}){
                                 <h3>Paises</h3>
                                 <p>Administrar paises</p>
                             </button>
+
+                            <button className="admin-tarjeta"
+                                onClick={() => setPagina("dashboard_gerencial")}>
+                                <h3>Dashboard Gerencial</h3>
+                                <p>Visualizar métricas y reportes</p>
+                            </button>
                         </div>
                     </>
                 )}
@@ -245,7 +251,6 @@ export default function PanelAdmin({onCerrarSesion}){
                 {pagina === "categorias" && <Categorias/>}
 
                 {pagina === "marcas" && <Marcas/>}
-
                 {pagina === "proveedores" && <Proveedores/>}
                 
                 {pagina === "empleados" && <Empleados/>}

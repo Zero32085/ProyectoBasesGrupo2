@@ -193,33 +193,15 @@ export default function Departamentos() {
       {!mostrarFormulario && errorMsg && <p className="admin-error">{errorMsg}</p>}
 
       {mostrarFormulario && (
-        <div
-          onClick={cancelarFormulario}
-          style={{
-            position: "fixed",
-            inset: 0,
-            backgroundColor: "rgba(0, 0, 0, 0.5)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 1000,
-            padding: "16px",
-            overflowY: "auto",
-          }}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              backgroundColor: "#fff",
-              borderRadius: "8px",
-              padding: "24px",
-              width: "100%",
-              maxWidth: "900px",
-              maxHeight: "90vh",
-              overflowY: "auto",
-            }}
-          >
-            <form className="admin-formulario" onSubmit={guardarDepartamento}>
+              <div
+                className="admin-modal"
+                onClick={cancelarFormulario}
+              >
+                  <form
+                    className="admin-formulario"
+                    onSubmit={guardarDepartamento}
+                    onClick={(e) => e.stopPropagation()}
+                  >
               <h3>
                 {cargandoEdicion
                   ? "Cargando departamento..."
@@ -289,7 +271,6 @@ export default function Departamentos() {
               </div>
             </form>
           </div>
-        </div>
       )}
 
       <div className="admin-tabla-contenedor">
@@ -322,7 +303,7 @@ export default function Departamentos() {
                     </button>
                     <button
                       type="button"
-                      className="admin-btn-cancelar"
+                      className="admin-btn-eliminar"
                       disabled={eliminandoId === dep.Id_Departamento}
                       onClick={() => EliminarDepartamento(dep)}
                     >

@@ -10,7 +10,7 @@ def get_inventarios(db: Session) -> list[Inventario]:
 def get_inventarios_id(db: Session, id: int) -> Inventario | None:
     return db.query(Inventario).filter(Inventario.Id_Inventario == id).first()
 
-# Seleccionar inventario por producto, sucursal y lote
+#seleccionar inventario por producto, sucursal y lote
 def get_inventario_existente(db: Session, id_producto: int, id_sucursal: int, id_lote: int) -> Inventario | None:
     return db.query(Inventario).filter(
         Inventario.Id_Producto == id_producto,
@@ -35,7 +35,7 @@ def crear_inventarios(db: Session, data: InventarioCreate) -> Inventario | None:
 
     return nuevo_inventario
 
-def actualizar_inventarios(db: Session, id: int, data: InventarioUpdate) -> Inventario | None:
+def actualizar_inventario(db: Session, id: int, data: InventarioUpdate) -> Inventario | None:
     inv = get_inventarios_id(db, id)
 
     if inv is None:

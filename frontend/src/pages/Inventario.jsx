@@ -6,11 +6,13 @@ import {
     eliminarInventario
 } from "../services/inventarioService";
 import {getProductos} from "../services/productosService";
+import {getSucursales} from "../services/sucursalesService";
 
 export default function Inventario(){
 
     const [inventarios, setInventarios] = useState([]);
     const [productos, setProductos] = useState([]);
+    const [sucursales, setSucursales] = useState([]);
     const [busqueda, setBusqueda] = useState("");
     const [error, setError] = useState("");
     const [mostrarFormulario, setMostrarFormulario] = useState(false);
@@ -29,6 +31,7 @@ export default function Inventario(){
         try{
             setInventarios(await getVistaInventarios());
             setProductos(await getProductos());
+            setSucursales(await getSucursales());
         }catch(error){
             setError(error.message);
         }
@@ -153,9 +156,17 @@ export default function Inventario(){
             )}
 
             {mostrarFormulario && (
+                <div
+                    className="admin-modal"
+                    onClick={() => {
+                        setMostrarFormulario(false);
+                        setError("");
+                    }}
+                >
                 <form
                     className="admin-formulario"
                     onSubmit={guardarInventario}
+                    onClick={(e) => e.stopPropagation()}
                 >
                     <h3>
                         {idInventario === null
@@ -189,15 +200,24 @@ export default function Inventario(){
                     </select>
 
                     <label>Sucursal</label>
-                    <input
-                        type="number"
+                    <select
                         name="Id_Sucursal"
                         value={formulario.Id_Sucursal}
                         onChange={cambiarCampo}
                         disabled={idInventario !== null}
-                        min={1}
                         required
-                    />
+                    >
+                        <option value="">Seleccione una sucursal</option>
+
+                        {sucursales.map(sucursal => (
+                            <option
+                                key={sucursal.Id_Sucursal}
+                                value={sucursal.Id_Sucursal}
+                            >
+                                {sucursal.nombre_sucursal}
+                            </option>
+                        ))}
+                    </select>
 
                     <label>Lote de vencimiento</label>
                     <input
@@ -241,6 +261,7 @@ export default function Inventario(){
                         </button>
                     </div>
                 </form>
+                </div>
             )}
 
             <div className="admin-tabla-contenedor">

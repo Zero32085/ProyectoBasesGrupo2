@@ -1,11 +1,14 @@
--- Active: 1794772925326@@127.0.0.1@5432@ProyectoSuper
+-- Active: 1795662717894@@127.0.0.1@5432@ProyectoSuper
+
 
 ALTER TABLE Paises ALTER COLUMN moneda TYPE VARCHAR(100);
 
 CREATE VIEW vw_productos AS
 SELECT
     p.Id_Producto,
+    p.Id_Sucursal,
     p.Id_Categoria,
+    s.nombre_sucursal AS sucursal,
     p.Id_Marca,
     p.cod_barra,
     p.nombre,
@@ -22,7 +25,10 @@ FROM Productos p
 INNER JOIN Categorias c
     ON p.Id_Categoria = c.Id_Categoria
 INNER JOIN Marcas m
-    ON p.Id_Marca = m.Id_Marca;
+    ON p.Id_Marca = m.Id_Marca
+INNER JOIN Sucursales s
+    ON p.Id_Sucursal = s.Id_Sucursal;
+
 
 CREATE VIEW vw_inventarios AS
 SELECT
@@ -39,8 +45,6 @@ INNER JOIN Productos p
 INNER JOIN Sucursales s
     ON i.Id_Sucursal = s.Id_Sucursal;
 
-
--- MÓDULO 1
 
 ALTER TABLE Sesiones_Cajas DROP CONSTRAINT IF EXISTS sesiones_cajas_diferencia_check;
 
@@ -84,12 +88,11 @@ SELECT
     p.nombre AS producto,
     o.nombre AS oferta,
     o.porcentaje_descuento
-FROM productos_ofertas po
+FROM ProductosOfertas po
 INNER JOIN Productos p
     ON po.Id_Productos = p.Id_Producto
 INNER JOIN Ofertas o
     ON po.Id_Oferta = o.Id_Oferta;
-
 
 ALTER TABLE direcciones ADD estado INT NOT NULL DEFAULT 1;
 
@@ -205,3 +208,4 @@ JOIN productos AS pro
 ON pro.id_producto = df.id_producto
 WHERE df.id_factura = :id_factura
 ORDER BY df.id_detalle ASC;
+

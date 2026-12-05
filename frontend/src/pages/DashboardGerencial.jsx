@@ -33,7 +33,7 @@ export default function DashboardGerencial() {
     const maxTopIngreso = Math.max(...top10.map(p => Number(p.ingresos) || 0), 1);
 
     return (
-        <div>
+        <div className="dashboard-gerencial">
             <h2>Dashboard Gerencial de Ventas y Reorden</h2>
 
             <button
@@ -47,7 +47,7 @@ export default function DashboardGerencial() {
 
             {error && <p className="admin-error">{error}</p>}
 
-            <section className="admin-formulario admin-formulario-amplio">
+            <section className="dashboard-reporte">
                 <h3>Ingresos del dia</h3>
                 <p>
                     <strong>Total ingresado hoy:</strong> L. {Number(ingresosDia).toFixed(2)}
@@ -123,11 +123,11 @@ export default function DashboardGerencial() {
                 )}
             </section>
 
-            <section>
+            <section className="dashboard-reporte">
                 <h3>Top 10 productos mas vendidos y margen de ganancia</h3>
 
             {top10.length > 0 && (
-                <div className="admin-formulario admin-formulario-amplio">
+                    <div className= "dashboard-grafico" >
                     <h4>Ingresos netos (Top 10)</h4>
                     <div
                         style={{
@@ -245,7 +245,7 @@ export default function DashboardGerencial() {
 
 
 
-            <section>
+            <section className="dashboard-reporte">
                 <h3>Productos bajo stock minimo</h3>
 
                 <div className="admin-tabla-contenedor">
