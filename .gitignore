@@ -15,3 +15,8 @@ frontend/dist/
 # Editor y Sistema
 .vscode/
 .DS_Store
+
+# Entorno virtual de Python
+venv/
+.venv/
+.DS_Store

@@ -799,3 +799,4 @@ VALUES (19,'Sin determinar')
 INSERT INTO Direcciones (Id_Ciudad, colonia, calle, referencia)
 VALUES (21, 'Sin dirección', NULL, 'Sin dirección registrada');
 
+select * from Proveedores

@@ -63,7 +63,7 @@ class Direccion(Base):
     colonia = Column(String(50), nullable=False)
     calle = Column(String(50), nullable=True)
     referencia = Column(String(200), nullable=False)
-    nombre_destinatario = Column(String(50), nullable=True)
+    estado = Column(Integer, nullable=False, default=1, server_default="1")
     ciudad = relationship("Ciudad")
 
 
@@ -96,6 +96,7 @@ class Proveedor(Base):
     fecha_Registro = Column("fecha_registro", DateTime, nullable=False, server_default=func.now())
     estado = Column(Integer, nullable=False, default=1, server_default="1")
     direccion = relationship("Direccion")
+    telefonos = relationship("TelefonoProveedor")
 
 
 class TelefonoProveedor(Base):
@@ -219,7 +220,7 @@ class Inventario(Base):
     Id_Inventario = Column("id_inventario", Integer, primary_key=True, nullable=False)
     Id_Producto = Column("id_producto", Integer, ForeignKey("productos.id_producto"), nullable=False)
     Id_Sucursal = Column("id_sucursal", Integer, ForeignKey("sucursales.id_sucursal"), nullable=False)
-    Id_lote_vencimiento = Column("id_lote_vencimiento", Integer, ForeignKey("lotes_vencimiento.id_lotevencimiento"), nullable=False)   
+    Id_LoteVencimiento = Column("id_lote_vencimiento", Integer, ForeignKey("lotes_vencimiento.id_lotevencimiento"), nullable=False)
     stock_actual = Column(Numeric(8, 2), nullable=False)
     producto = relationship("Producto")
     sucursal = relationship("Sucursal")
@@ -419,9 +420,9 @@ class PagoFactura(Base):
     Id_Pago = Column("id_pago", Integer, primary_key=True, nullable=False)
     Id_Factura = Column("id_factura", Integer, ForeignKey("facturas.id_factura"), nullable=False)
     Id_Metodo_Pago = Column("id_metodo_pago", Integer, ForeignKey("metodos_pagos.id_metodo_pago"), nullable=False)
-    Id_Tarjeta = Column("id_tarjeta", Integer, ForeignKey("tarjetas.id_tarjeta"), nullable=False)
+    Id_Tarjeta = Column("id_tarjeta", Integer, ForeignKey("tarjetas.id_tarjeta"), nullable=True)
     monto_pagado = Column(Numeric(8, 2), nullable=False)
-    referencia_transaccion = Column(String(100), nullable=False)
+    referencia_transaccion = Column(String(100), nullable=True)
     fecha_pago = Column(DateTime, nullable=False, default=func.now(), server_default=func.now())
 
 

@@ -23,6 +23,9 @@
     height: 100vh;
     box-sizing: border-box;
     align-self: flex-start;
+    height: 100vh;
+    overflow-y: auto;
+    box-sizing: border-box;
 }
 
 .admin-menu h1 {

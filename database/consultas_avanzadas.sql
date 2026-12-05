@@ -6,6 +6,7 @@ ALTER TABLE Paises ALTER COLUMN moneda TYPE VARCHAR(100);
 CREATE VIEW vw_productos AS
 SELECT
     p.Id_Producto,
+    p.Id_Sucursal,
     p.Id_Categoria,
     p.Id_Marca,
     p.cod_barra,
@@ -23,7 +24,9 @@ FROM Productos p
 INNER JOIN Categorias c
     ON p.Id_Categoria = c.Id_Categoria
 INNER JOIN Marcas m
-    ON p.Id_Marca = m.Id_Marca;
+    ON p.Id_Marca = m.Id_Marca
+INNER JOIN Sucursales s
+    ON p.Id_Sucursal = s.Id_Sucursal;
 
 CREATE VIEW vw_inventarios AS
 SELECT
@@ -40,7 +43,6 @@ INNER JOIN Productos p
 INNER JOIN Sucursales s
     ON i.Id_Sucursal = s.Id_Sucursal;
 
--- MÓDULO 1
 
 ALTER TABLE Sesiones_Cajas DROP CONSTRAINT IF EXISTS sesiones_cajas_diferencia_check;
 
@@ -89,3 +91,5 @@ INNER JOIN Productos p
     ON po.Id_Productos = p.Id_Producto
 INNER JOIN Ofertas o
     ON po.Id_Oferta = o.Id_Oferta;
+
+ALTER TABLE direcciones ADD estado INT NOT NULL DEFAULT 1

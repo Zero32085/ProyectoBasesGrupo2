@@ -8,6 +8,8 @@ import NavBar from "../components/NavBar";
 import SelectorCategorias from "../components/SelectorCategorias";
 import "./styles/TiendaClientes.css";
 import { guardarDireccionCliente } from "../services/direccionesService";
+import Carrusel from "../components/Carrusel";
+import DatosContacto from "../components/DatosContacto";
 
 export default function TiendaCliente({ usuarioActivo, onAbrirLogin, onCerrarSesion }) {
   const [productos, setProductos] = useState([]);
@@ -154,6 +156,12 @@ export default function TiendaCliente({ usuarioActivo, onAbrirLogin, onCerrarSes
         onCerrarSesion={onCerrarSesion}
       />
 
+      {busqueda.trim() === "" && (
+        <div className="contenedor-publicidad">
+          <Carrusel />
+        </div>
+      )}
+
       <div className="tienda-contenido">
         <main className="catalogo-seccion">
           <SelectorCategorias
@@ -188,6 +196,9 @@ export default function TiendaCliente({ usuarioActivo, onAbrirLogin, onCerrarSes
           onGuardarDireccion={handleGuardarDireccion}
         />
       </div>
+
+      <DatosContacto />
+
     </div>
   );
 }
