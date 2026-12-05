@@ -643,7 +643,8 @@ def crear_producto_oferta(data: ProductoOfertaCreate, db: Session = Depends(get_
     return ProductoOfertaOut(
         Id_ProductosOfertas=producto_oferta.Id_ProductosOfertas,
         Id_Productos=producto_oferta.Id_Productos,
-        Id_Oferta=producto_oferta.Id_Oferta
+        Id_Oferta=producto_oferta.Id_Oferta,
+        estado=producto_oferta.estado
     )
 
 @app.put("/productosofertas/{id}", response_model=ProductoOfertaOut)
@@ -659,9 +660,10 @@ def actualizar_producto_oferta(id: int, data: ProductoOfertaUpdate, db: Session 
     return ProductoOfertaOut(
         Id_ProductosOfertas=producto_oferta.Id_ProductosOfertas,
         Id_Productos=producto_oferta.Id_Productos,
-        Id_Oferta=producto_oferta.Id_Oferta
+        Id_Oferta=producto_oferta.Id_Oferta,
+        estado=producto_oferta.estado
     )
-
+    
 @app.delete("/productosofertas/{id}")
 def eliminar_producto_oferta(id:int, db:Session = Depends(get_db)):
     producto_oferta = crud_producto_oferta.eliminar_producto_oferta(db,id)
