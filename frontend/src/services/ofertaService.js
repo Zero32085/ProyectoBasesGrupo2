@@ -10,8 +10,12 @@ async function peticion(ruta, metodo, body){
     const data = await res.json();
 
     if(!res.ok){
-        throw new Error(data.detail || "Ocurio un error en la solicitud");
+    if(Array.isArray(data.detail)){
+        throw new Error(data.detail[0].msg);
     }
+
+    throw new Error(data.detail || "Ocurrió un error en la solicitud");
+}
 
     return data;
 }
