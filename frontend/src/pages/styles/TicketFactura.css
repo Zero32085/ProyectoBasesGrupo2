@@ -296,3 +296,19 @@
     border: 1px solid #CCCCCC;
   }
 }
+
+.ticket-acciones .btn-volver-tienda {
+    background: #0b5d3b;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.ticket-acciones .btn-volver-tienda:hover {
+    background: #07442b;
+}

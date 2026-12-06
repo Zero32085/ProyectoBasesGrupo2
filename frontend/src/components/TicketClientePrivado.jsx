@@ -66,7 +66,7 @@ export default function TicketClientePrivado({ idFactura, onVolverTienda }) {
                 <h2>Tu Comprobante de Compra</h2>
                 <div className="ticket-acciones">
                     {typeof onVolverTienda === "function" && (
-                        <button type="button" onClick={onVolverTienda}>
+                        <button type="button" className="btn-volver-tienda" onClick={onVolverTienda}>
                             Volver a la tienda
                         </button>
                     )}

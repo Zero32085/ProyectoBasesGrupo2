@@ -328,16 +328,6 @@ export default function CarritoSidebar({
                                             value={direccionTexto}
                                             onChange={(e) => setDireccionTexto(e.target.value)}
                                         />
-                                        <label>
-                                            ID Dirección registrada:
-                                            <input
-                                                type="number"
-                                                min="1"
-                                                className="input-direccion"
-                                                value={idDireccionExistente}
-                                                onChange={(e) => setIdDireccionExistente(e.target.value)}
-                                            />
-                                        </label>
                                     </>
                                 )}
                             </div>

@@ -89,12 +89,12 @@ export default function TicketFacturas({ idFacturaInicial = null, onVolverPos = 
     return (
         <div className="ticket-page">
             <div className="ticket-controles no-print">
-                <h2>Módulo 5 — Emisión / Consulta de Factura Fiscal SAR</h2>
+                <h2>Emisión / Consulta de Factura Fiscal SAR</h2>
 
                 <div className="ticket-acciones">
                     {typeof onVolverPos === "function" && (
-                        <button type="button" onClick={onVolverPos}>
-                            Nueva venta / Volver al POS
+                        <button type="button" className="btn-volver-tienda" onClick={onVolverPos}>
+                            Volver al POS
                         </button>
                     )}
 
