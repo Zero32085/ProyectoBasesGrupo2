@@ -682,7 +682,8 @@ export default function TiendaCliente({ usuarioActivo, onAbrirLogin, onCerrarSes
             const datosFactura = {
                 Id_Sucursal: idSucursal,
                 Id_Cliente: idClienteFinal > 0 ? idClienteFinal : 1,
-                Id_Empleado: 1,
+                Id_Empleado: null,
+                es_venta_web: true,
                 Id_autorizacion_sar: idAutorizacion,
                 detalles: carrito.map((item) => ({
                     Id_Producto: item.id_producto,

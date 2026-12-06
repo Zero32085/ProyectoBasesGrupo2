@@ -312,7 +312,7 @@ def eliminar_oferta(id:int, db:Session = Depends(get_db)):
         )
 
     cantidad = db.execute(
-        text("SELECT COUNT(*) FROM productosofertas WHERE id_oferta = :id"),
+        text("SELECT COUNT(*) FROM productos_ofertas WHERE id_oferta = :id"),
         {"id": id}
     ).scalar()
 
@@ -421,7 +421,7 @@ def eliminar_producto(id:int, db:Session = Depends(get_db)):
     ).scalar()
 
     ofertas = db.execute(
-        text("SELECT COUNT(*) FROM productosofertas WHERE id_productos = :id"),
+        text("SELECT COUNT(*) FROM productos_ofertas WHERE id_productos = :id"),
         {"id": id}
     ).scalar()
 

@@ -4,6 +4,22 @@ import { loginCliente, registroCliente, loginEmpleado } from "../services/authSe
 
 const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
+const obtenerFechaLocalISO = (offsetAnios = 0) => {
+    const ahora = new Date();
+    const fecha = new Date(
+        ahora.getFullYear() + offsetAnios,
+        ahora.getMonth(),
+        ahora.getDate()
+    );
+    const yyyy = fecha.getFullYear();
+    const mm = String(fecha.getMonth() + 1).padStart(2, "0");
+    const dd = String(fecha.getDate()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd}`;
+};
+
+const FECHA_MAX_NACIMIENTO = obtenerFechaLocalISO(0);
+const FECHA_MIN_NACIMIENTO = obtenerFechaLocalISO(-120);
+
 async function obtenerIdClienteDesdeIdPersona(idPersona, datosLogin) {
     const directo = Number(
         datosLogin?.Id_Cliente ??
@@ -105,6 +121,17 @@ export default function Login({ onLoginSuccess }) {
     const manejarRegistroCliente = async (e) => {
         e.preventDefault();
         resetearMensaje();
+
+        if (
+            fechaNacimiento &&
+            (fechaNacimiento < FECHA_MIN_NACIMIENTO || fechaNacimiento > FECHA_MAX_NACIMIENTO)
+        ) {
+            setMensaje(
+                `Ingresa una fecha de nacimiento válida entre ${FECHA_MIN_NACIMIENTO} y ${FECHA_MAX_NACIMIENTO}.`
+            );
+            return;
+        }
+
         setCargando(true);
 
         try {
@@ -322,6 +349,8 @@ export default function Login({ onLoginSuccess }) {
                                     <input
                                         id="fecha-nacimiento"
                                         type="date"
+                                        min={FECHA_MIN_NACIMIENTO}
+                                        max={FECHA_MAX_NACIMIENTO}
                                         value={fechaNacimiento}
                                         onChange={(e) => setFechaNacimiento(e.target.value)}
                                     />

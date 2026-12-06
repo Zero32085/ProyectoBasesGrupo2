@@ -158,6 +158,8 @@ def registrar_factura(db: Session, data: FacturaCreate):
                 detail="La autorización no corresponde a esta sucursal."
             )
 
+        es_venta_web = bool(getattr(data, "es_venta_web", False))
+
         if data.Id_Empleado:
             empleado = (
                 db.query(Empleado)
@@ -180,7 +182,9 @@ def registrar_factura(db: Session, data: FacturaCreate):
                 detail="No se encontró el empleado en esta sucursal."
             )
 
-        if empleado.codigo_empleado != "WEB001":
+        es_canal_web = es_venta_web or empleado.codigo_empleado == "WEB001"
+
+        if not es_canal_web:
             sesion_abierta = (
                 db.query(SesionCaja)
                 .join(Caja, SesionCaja.Id_Caja == Caja.Id_Caja)

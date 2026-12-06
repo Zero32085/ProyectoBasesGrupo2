@@ -790,7 +790,8 @@ class PagoFacturaOut(OutBase):
 class FacturaCreate(ValidacionFacturaMixin, BaseModel):
     Id_Sucursal: int
     Id_Cliente: int = 1
-    Id_Empleado: int
+    Id_Empleado: int | None = None
+    es_venta_web: bool = False
     Id_autorizacion_sar: int
     numero_orden_compra_exenta: str | None = Field(default=None, max_length=30)
     numero_constancia_registro_exonerado: str | None = Field(default=None, max_length=30)
