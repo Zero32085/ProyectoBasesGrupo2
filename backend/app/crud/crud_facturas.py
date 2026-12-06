@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.models.models import (
     AutorizacionesSAR,
     Caja,
+    Categoria,
     Cliente,
     DetalleFactura,
     Empleado,
@@ -16,9 +17,11 @@ from app.models.models import (
     Inventario,
     LoteVencimiento,
     MetodoPago,
+    Oferta,
     PagoFactura,
     Persona,
     Producto,
+    ProductoOferta,
     SesionCaja,
     Tarjeta,
 )
@@ -26,28 +29,36 @@ from app.schemas.schemas import FacturaCreate
 
 
 DOS_DECIMALES = Decimal("0.01")
+CIEN = Decimal("100")
 DESCUENTO_TERCERA_EDAD = Decimal("0.25")
-
-CATEGORIAS_DESCUENTO_TERCERA_EDAD = {
-    "lacteos",
-    "carnes y aves",
-    "frutas y verduras",
-    "panaderia y reposteria",
-    "bebidas",
-    "abarrotes",
-    "enlatados y conservas",
-    "cereales y desayuno",
-    "condimentos y salsas",
-}
 
 
 def normalizar_categoria(nombre):
-    nombre = unicodedata.normalize("NFD", nombre.lower())
+    if not nombre:
+        return ""
+    nombre = unicodedata.normalize("NFD", str(nombre).lower())
     return "".join(
         caracter
         for caracter in nombre
         if unicodedata.category(caracter) != "Mn"
     ).strip()
+
+
+def obtener_categorias_autorizadas(db: Session) -> set[str]:
+    filas = db.query(Categoria).all()
+    if not filas:
+        return set()
+
+    autorizadas: set[str] = set()
+    for cat in filas:
+        estado = getattr(cat, "estado", 1)
+        if estado not in (1, True, None):
+            continue
+        nombre = getattr(cat, "nombre", "") or getattr(cat, "descripcion", "")
+        norm = normalizar_categoria(nombre)
+        if norm:
+            autorizadas.add(norm)
+    return autorizadas
 
 
 def dinero(valor):
@@ -57,13 +68,44 @@ def dinero(valor):
     )
 
 
+def normalizar_porcentaje_oferta(valor) -> Decimal:
+    if valor is None:
+        return Decimal("0")
+    pct = Decimal(str(valor))
+    if pct <= Decimal("0"):
+        return Decimal("0")
+    return pct * CIEN if pct <= Decimal("1") else pct
+
+
+def obtener_porcentaje_oferta_activa(db: Session, id_producto: int) -> Decimal:
+    filas = (
+        db.query(ProductoOferta, Oferta)
+        .join(Oferta, ProductoOferta.Id_Oferta == Oferta.Id_Oferta)
+        .filter(
+            ProductoOferta.Id_Productos == id_producto,
+            ProductoOferta.estado == 1,
+        )
+        .all()
+    )
+
+    mayor_pct = Decimal("0")
+    for _, oferta in filas:
+        if getattr(oferta, "estado", 1) != 1:
+            continue
+        pct = normalizar_porcentaje_oferta(getattr(oferta, "porcentaje_descuento", 0))
+        if pct > mayor_pct:
+            mayor_pct = pct
+
+    return mayor_pct
+
+
 def calcular_edad(fecha_nacimiento):
     hoy = date.today()
 
     return (
         hoy.year
-- fecha_nacimiento.year
-- (
+        - fecha_nacimiento.year
+        - (
             (hoy.month, hoy.day)
             < (fecha_nacimiento.month, fecha_nacimiento.day)
         )
@@ -180,6 +222,7 @@ def registrar_factura(db: Session, data: FacturaCreate):
             and persona.fecha_nacimiento is not None
             and calcular_edad(persona.fecha_nacimiento) >= 60
         )
+        categorias_autorizadas = obtener_categorias_autorizadas(db) if es_tercera_edad else set()
 
         # 4. Preparar los importes.
         subtotal_exento = Decimal("0.00")
@@ -208,6 +251,14 @@ def registrar_factura(db: Session, data: FacturaCreate):
             precio = dinero(producto.precio)
             bruto = dinero(precio * cantidad)
 
+            pct_oferta = obtener_porcentaje_oferta_activa(db, producto.Id_Producto)
+            descuento_oferta = (
+                dinero(bruto * pct_oferta / CIEN)
+                if pct_oferta > Decimal("0")
+                else Decimal("0.00")
+            )
+            tras_oferta = dinero(bruto - descuento_oferta)
+
             categoria_producto = (
                 normalizar_categoria(producto.categoria.nombre)
                 if producto.categoria is not None
@@ -216,19 +267,20 @@ def registrar_factura(db: Session, data: FacturaCreate):
 
             aplica_descuento_producto = (
                 es_tercera_edad
-                and categoria_producto in CATEGORIAS_DESCUENTO_TERCERA_EDAD
+                and categoria_producto in categorias_autorizadas
             )
 
-            descuento = (
-                dinero(bruto * DESCUENTO_TERCERA_EDAD)
+            descuento_tercera_edad = (
+                dinero(tras_oferta * DESCUENTO_TERCERA_EDAD)
                 if aplica_descuento_producto
                 else Decimal("0.00")
             )
 
-            base = dinero(bruto - descuento)
+            descuento_linea = dinero(descuento_oferta + descuento_tercera_edad)
+            base = dinero(tras_oferta - descuento_tercera_edad)
             porcentaje = Decimal(str(producto.porcentaje_isv))
 
-            impuesto = dinero(base * porcentaje / Decimal("100"))
+            impuesto = dinero(base * porcentaje / CIEN)
 
             if porcentaje == 0:
                 subtotal_exento += base
@@ -244,15 +296,17 @@ def registrar_factura(db: Session, data: FacturaCreate):
                     detail=f"Porcentaje ISV no válido para {producto.nombre}."
                 )
 
-            descuento_total += descuento
+            descuento_total += descuento_linea
 
             detalles_preparados.append({
                 "Id_Producto": producto.Id_Producto,
                 "cantidad": cantidad,
                 "precio_unitario": precio,
-                "descuento_linea": descuento,
+                "descuento_oferta": descuento_oferta,
+                "descuento_tercera_edad": descuento_tercera_edad,
+                "descuento_linea": descuento_linea,
                 "impuesto_linea": impuesto,
-                "subtotal_linea": base
+                "subtotal_linea": base,
             })
 
             cantidades_por_producto[producto.Id_Producto] = (

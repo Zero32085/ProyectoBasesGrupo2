@@ -501,17 +501,20 @@ class OfertaOut(OutBase):
 class ProductoOfertaCreate(BaseModel):
     Id_Productos: int
     Id_Oferta: int
+    estado: int = 1
 
 
 class ProductoOfertaUpdate(BaseModel):
     Id_Productos: int
     Id_Oferta: int
+    estado: Estado | None = None
 
 
 class ProductoOfertaOut(OutBase):
     Id_ProductosOfertas: int
     Id_Productos: int
     Id_Oferta: int
+    estado: int
 
 
 class ProveedorCreate(BaseModel):
@@ -760,6 +763,8 @@ class DetalleFacturaOut(OutBase):
     Id_Producto: int
     cantidad: Decimal
     precio_unitario: Decimal
+    descuento_oferta: Decimal = Decimal("0.00")
+    descuento_tercera_edad: Decimal = Decimal("0.00")
     descuento_linea: Decimal
     impuesto_linea: Decimal
     subtotal_linea: Decimal

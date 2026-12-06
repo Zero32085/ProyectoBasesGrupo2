@@ -21,7 +21,8 @@ export default function ProductosOfertas(){
 
     const datosIniciales = {
         Id_Productos: "",
-        Id_Oferta: ""
+        Id_Oferta: "",
+        estado: 1
     };
 
     const [formulario, setFormulario] = useState(datosIniciales);
@@ -65,7 +66,8 @@ export default function ProductosOfertas(){
 
         setFormulario({
             Id_Productos: productoOferta.id_productos,
-            Id_Oferta: productoOferta.id_oferta
+            Id_Oferta: productoOferta.id_oferta,
+            estado: productoOferta.estado
         });
 
         setError("");
@@ -85,7 +87,8 @@ export default function ProductosOfertas(){
 
         const datos = {
             Id_Productos: Number(formulario.Id_Productos),
-            Id_Oferta: Number(formulario.Id_Oferta)
+            Id_Oferta: Number(formulario.Id_Oferta),
+            estado: Number(formulario.estado)
         };
 
         try{
@@ -139,22 +142,14 @@ export default function ProductosOfertas(){
                 + Asignar oferta
             </button>
 
-            {error && !mostrarFormulario && (
+            {error && (
                 <p className="admin-error">{error}</p>
             )}
 
             {mostrarFormulario && (
-                <div
-                    className="admin-modal"
-                    onClick={() => {
-                        setMostrarFormulario(false);
-                        setError("");
-                    }}
-                >
                 <form
                     className="admin-formulario admin-formulario-amplio"
                     onSubmit={guardarProductoOferta}
-                    onClick={(e) => e.stopPropagation()}
                 >
                     <h3>
                         {idProductoOferta === null
@@ -218,11 +213,19 @@ export default function ProductosOfertas(){
                             </select>
                         </div>
 
+                        <div>
+                            <label>Estado</label>
+                            <select
+                                name="estado"
+                                value={formulario.estado}
+                                onChange={cambiarCampo}
+                            >
+                                <option value={1}>Activo</option>
+                                <option value={0}>Inactivo</option>
+                            </select>
+                        </div>
+
                     </div>
-                    
-                    {error && (
-                        <p className="admin-error">{error}</p>
-                    )}
 
                     <div className="admin-formulario-botones">
                         <button
@@ -244,7 +247,6 @@ export default function ProductosOfertas(){
                         </button>
                     </div>
                 </form>
-                </div>
             )}
 
             <div className="admin-tabla-contenedor">
@@ -256,6 +258,7 @@ export default function ProductosOfertas(){
                             <th>Producto</th>
                             <th>Oferta</th>
                             <th>Descuento</th>
+                            <th>Estado</th>
                             <th>Acciones</th>
                         </tr>
                     </thead>
@@ -278,6 +281,12 @@ export default function ProductosOfertas(){
 
                                 <td>
                                     {(Number(productoOferta.porcentaje_descuento) * 100).toFixed(2)}%
+                                </td>
+
+                                <td>
+                                    {productoOferta.estado === 1
+                                        ? "Activo"
+                                        : "Inactivo"}
                                 </td>
 
                                 <td>

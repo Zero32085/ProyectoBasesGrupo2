@@ -361,6 +361,8 @@ class DetalleFactura(Base):
     __table_args__ = (
         CheckConstraint("cantidad > 0", name="ck_detalle_fact_cantidad"),
         CheckConstraint("precio_unitario >= 0", name="ck_detalle_fact_precio"),
+        CheckConstraint("descuento_oferta >= 0", name="ck_detalle_fact_desc_oferta"),
+        CheckConstraint("descuento_tercera_edad >= 0", name="ck_detalle_fact_desc_3ra_edad"),
         CheckConstraint("descuento_linea >= 0", name="ck_detalle_fact_descuento"),
         CheckConstraint("impuesto_linea >= 0", name="ck_detalle_fact_impuesto"),
         CheckConstraint("subtotal_linea >= 0", name="ck_detalle_fact_subtotal"),
@@ -371,6 +373,8 @@ class DetalleFactura(Base):
     Id_Producto = Column("id_producto", Integer, ForeignKey("productos.id_producto"), nullable=False)
     cantidad = Column(Numeric(6, 2), nullable=False)
     precio_unitario = Column(Numeric(8, 2), nullable=False)
+    descuento_oferta = Column(Numeric(8, 2), nullable=False, default=0, server_default="0.00")
+    descuento_tercera_edad = Column(Numeric(8, 2), nullable=False, default=0, server_default="0.00")
     descuento_linea = Column(Numeric(8, 2), nullable=False, default=0, server_default="0.00")
     impuesto_linea = Column(Numeric(8, 2), nullable=False)
     subtotal_linea = Column(Numeric(8, 2), nullable=False)
@@ -444,11 +448,12 @@ class Oferta(Base):
 
 
 class ProductoOferta(Base):
-    __tablename__ = "productosofertas"
+    __tablename__ = "productos_ofertas"
 
     Id_ProductosOfertas = Column("id_productosofertas", Integer, primary_key=True, nullable=False)
     Id_Productos = Column("id_productos", Integer, ForeignKey("productos.id_producto"), nullable=False)
     Id_Oferta = Column("id_oferta", Integer, ForeignKey("ofertas.id_oferta"), nullable=False)
+    estado = Column(Integer, nullable=False, default=1, server_default="1")
 
     producto = relationship("Producto")
     oferta = relationship("Oferta")

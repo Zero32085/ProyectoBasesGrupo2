@@ -1,4 +1,4 @@
--- Active: 1795662717894@@127.0.0.1@5432@ProyectoSuper
+-- Active: 1794772925326@@127.0.0.1@5432@ProyectoSuper
 
 
 ALTER TABLE Paises ALTER COLUMN moneda TYPE VARCHAR(100);
@@ -79,16 +79,19 @@ LEFT JOIN Pagos_Facturas pf ON pf.Id_Factura = f.Id_Factura
 LEFT JOIN Metodos_Pagos mp  ON mp.Id_Metodo_Pago = pf.Id_Metodo_Pago
 GROUP BY s.Id_Sesion, c.Id_Caja, e.Id_Empleado, p.Id_Persona, t.Id_TurnoEmpleado;
 
+ALTER TABLE productos_ofertas ADD estado INT NOT NULL DEFAULT 1
+
 --productos con ofertas
-CREATE VIEW vw_productos_ofertas AS
+CREATE OR REPLACE VIEW vw_productos_ofertas AS
 SELECT
     po.Id_ProductosOfertas,
     po.Id_Productos,
     po.Id_Oferta,
     p.nombre AS producto,
     o.nombre AS oferta,
-    o.porcentaje_descuento
-FROM ProductosOfertas po
+    o.porcentaje_descuento,
+	po.estado
+FROM productos_ofertas po
 INNER JOIN Productos p
     ON po.Id_Productos = p.Id_Producto
 INNER JOIN Ofertas o
@@ -191,6 +194,13 @@ ON ta.id_tarjeta = pf.id_tarjeta
 WHERE f.id_factura = :id_factura
 LIMIT 1;
 
+--nombre: Alterar descuentos de facturas
+ALTER TABLE detalle_facturas
+    ADD COLUMN descuento_oferta NUMERIC(8, 2) NOT NULL DEFAULT 0.00,
+    ADD COLUMN descuento_tercera_edad NUMERIC(8, 2) NOT NULL DEFAULT 0.00,
+    ADD CONSTRAINT ck_detalle_fact_desc_oferta CHECK (descuento_oferta >= 0),
+    ADD CONSTRAINT ck_detalle_fact_desc_3ra_edad CHECK (descuento_tercera_edad >= 0);
+
 --nombre: Detalle_de_Factura
 SELECT
     df.id_detalle,
@@ -200,6 +210,8 @@ SELECT
     pro.porcentaje_isv,
     df.cantidad,
     df.precio_unitario,
+    df.descuento_oferta,
+    df.descuento_tercera_edad,
     df.descuento_linea,
     df.impuesto_linea,
     df.subtotal_linea

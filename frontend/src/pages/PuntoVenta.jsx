@@ -1,42 +1,72 @@
 import { useEffect, useState } from "react";
 import { getVistaProductos } from "../services/productosService";
 import { getInventarios } from "../services/inventarioService";
+import { getCategorias } from "../services/categoriasService";
+import { getVistaProductosOfertas } from "../services/productoOfertaService";
 import {
     buscarCliente,
     getAutorizacionSAR,
     registrarFactura
 } from "../services/facturaService";
+import { crearCliente, getDirecciones } from "../services/clientesService";
 import { crearTarjeta, getTarjetasPorCliente } from "../services/tarjetasService";
 import TicketFacturas from "./TicketFactura";
 import "./PuntoVenta.css";
 
 const ID_CLIENTE_CONSUMIDOR_FINAL = 25;
 
-const CATEGORIAS_DESCUENTO_TERCERA_EDAD = new Set([
-    "lacteos",
-    "carnes y aves",
-    "frutas y verduras",
-    "panaderia y reposteria",
-    "bebidas",
-    "abarrotes",
-    "enlatados y conservas",
-    "cereales y desayuno",
-    "condimentos y salsas"
-]);
-
-const normalizarCategoria = (nombre = "") =>
-    nombre
+const normalizarTexto = (nombre = "") =>
+    String(nombre)
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
         .toLowerCase()
         .trim();
 
-const redondear = (valor) => Number(valor.toFixed(2));
+const redondear = (valor) => Number(Number(valor || 0).toFixed(2));
+
+const normalizarPorcentajeOferta = (valor) => {
+    const num = Number(valor ?? 0);
+    if (!Number.isFinite(num) || num <= 0) return 0;
+    return num <= 1 ? num * 100 : num;
+};
+
+const formatearPorcentaje = (pct) => {
+    const num = Number(pct || 0);
+    return Number.isInteger(num) ? `${num}` : num.toFixed(2);
+};
 
 const extraerUltimosCuatro = (valor = "") =>
     String(valor).replace(/\D/g, "").slice(-4);
 
 const formatearMes = (mes) => String(mes || "").padStart(2, "0");
+
+const estaActivo = (estado) =>
+    estado === 1 ||
+    estado === true ||
+    normalizarTexto(estado) === "activo";
+
+const calcularEdadDesdeFecha = (fechaStr) => {
+    if (!fechaStr) return null;
+    const fecha = new Date(`${String(fechaStr).slice(0, 10)}T00:00:00`);
+    if (Number.isNaN(fecha.getTime())) return null;
+    const hoy = new Date();
+    let edad = hoy.getFullYear() - fecha.getFullYear();
+    const mesDiff = hoy.getMonth() - fecha.getMonth();
+    if (mesDiff < 0 || (mesDiff === 0 && hoy.getDate() < fecha.getDate())) {
+        edad -= 1;
+    }
+    return edad;
+};
+
+const obtenerIdDireccion = (dir) =>
+    dir?.Id_Direccion ?? dir?.id_direccion ?? "";
+
+const describirDireccion = (dir) =>
+    dir?.descripcion ||
+    dir?.detalle ||
+    dir?.direccion ||
+    dir?.nombre ||
+    `Dirección #${obtenerIdDireccion(dir)}`;
 
 export default function PuntoVenta({ usuario, sesionCaja, onVolver }) {
     const [busqueda, setBusqueda] = useState("");
@@ -44,12 +74,31 @@ export default function PuntoVenta({ usuario, sesionCaja, onVolver }) {
     const [metodoPago, setMetodoPago] = useState("efectivo");
     const [montoRecibido, setMontoRecibido] = useState("");
     const [productos, setProductos] = useState([]);
+    const [categoriasAutorizadas, setCategoriasAutorizadas] = useState(() => new Set());
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState("");
+
     const [identificacion, setIdentificacion] = useState("");
     const [clienteSeleccionado, setClienteSeleccionado] = useState(null);
     const [buscandoCliente, setBuscandoCliente] = useState(false);
     const [errorCliente, setErrorCliente] = useState("");
+    const [modalNuevoClienteAbierto, setModalNuevoClienteAbierto] = useState(false);
+    const [guardandoCliente, setGuardandoCliente] = useState(false);
+    const [direcciones, setDirecciones] = useState([]);
+    const [nuevoClienteForm, setNuevoClienteForm] = useState({
+        primer_nombre: "",
+        segundo_nombre: "",
+        primer_apellido: "",
+        segundo_apellido: "",
+        dni: "",
+        rtn: "",
+        correo: "",
+        password: "",
+        telefono: "",
+        fecha_nacimiento: "",
+        Id_Direccion: ""
+    });
+
     const [registrandoVenta, setRegistrandoVenta] = useState(false);
     const [facturaEmitidaId, setFacturaEmitidaId] = useState(null);
 
@@ -74,10 +123,45 @@ export default function PuntoVenta({ usuario, sesionCaja, onVolver }) {
         esMetodoTarjeta &&
         (!tieneClienteIdentificado || tarjetasCliente.length === 0 || tarjetaSeleccionada === "__nueva__");
 
+    const cargarListaDirecciones = async () => {
+        if (direcciones.length > 0) return direcciones;
+        const lista = await getDirecciones().catch(() => []);
+        const validas = Array.isArray(lista) ? lista : [];
+        setDirecciones(validas);
+        if (validas.length > 0) {
+            const primeraId = String(obtenerIdDireccion(validas[0]));
+            setNuevoClienteForm((prev) => ({
+                ...prev,
+                Id_Direccion: prev.Id_Direccion || primeraId
+            }));
+        }
+        return validas;
+    };
+
+    const abrirModalNuevoCliente = async (valorIdentificacion = "") => {
+        setErrorCliente("");
+        const texto = (valorIdentificacion || identificacion).trim();
+        const soloDigitos = texto.replace(/\D/g, "");
+        await cargarListaDirecciones();
+        setNuevoClienteForm((prev) => ({
+            ...prev,
+            dni: soloDigitos.length <= 13 && texto ? texto : prev.dni,
+            rtn: soloDigitos.length >= 14 && texto ? texto : prev.rtn
+        }));
+        setModalNuevoClienteAbierto(true);
+    };
+
+    const cerrarModalNuevoCliente = () => {
+        setModalNuevoClienteAbierto(false);
+        setErrorCliente("");
+    };
+
     const consultarCliente = async () => {
-        if (!identificacion.trim()) {
+        const valor = identificacion.trim();
+        if (!valor) {
             setErrorCliente("Ingresa un DNI o RTN para buscar.");
             setClienteSeleccionado(null);
+            setModalNuevoClienteAbierto(false);
             return;
         }
 
@@ -85,13 +169,113 @@ export default function PuntoVenta({ usuario, sesionCaja, onVolver }) {
             setBuscandoCliente(true);
             setErrorCliente("");
             setClienteSeleccionado(null);
+            setModalNuevoClienteAbierto(false);
 
-            const cliente = await buscarCliente(identificacion.trim());
+            const cliente = await buscarCliente(valor);
             setClienteSeleccionado(cliente);
         } catch (err) {
-            setErrorCliente(err.message || "No se pudo buscar el cliente.");
+            setErrorCliente(
+                err.message || "Cliente no encontrado. Puedes registrarlo en la ventana emergente."
+            );
+            await abrirModalNuevoCliente(valor);
         } finally {
             setBuscandoCliente(false);
+        }
+    };
+
+    const registrarClienteRapido = async (e) => {
+        e.preventDefault();
+
+        const primerNombre = nuevoClienteForm.primer_nombre.trim();
+        const primerApellido = nuevoClienteForm.primer_apellido.trim();
+        const correo = nuevoClienteForm.correo.trim();
+        const password = nuevoClienteForm.password;
+        const idDir = Number(nuevoClienteForm.Id_Direccion);
+        const dniLimpio = nuevoClienteForm.dni.trim() || identificacion.trim();
+        const rtnLimpio = nuevoClienteForm.rtn.trim();
+        const fechaNac = nuevoClienteForm.fecha_nacimiento || null;
+
+        if (!primerNombre || !primerApellido) {
+            setErrorCliente("Ingresa el primer nombre y el primer apellido.");
+            return;
+        }
+        if (!correo) {
+            setErrorCliente("Ingresa el correo electrónico del cliente.");
+            return;
+        }
+        if (!password) {
+            setErrorCliente("Ingresa una contraseña para el registro del cliente.");
+            return;
+        }
+        if (!idDir) {
+            setErrorCliente("Selecciona una dirección.");
+            return;
+        }
+
+        try {
+            setGuardandoCliente(true);
+            setErrorCliente("");
+
+            const payload = {
+                primer_nombre: primerNombre,
+                segundo_nombre: nuevoClienteForm.segundo_nombre.trim() || null,
+                primer_apellido: primerApellido,
+                segundo_apellido: nuevoClienteForm.segundo_apellido.trim() || null,
+                dni: dniLimpio || null,
+                rtn: rtnLimpio || null,
+                correo,
+                password,
+                telefono: nuevoClienteForm.telefono.trim() || null,
+                fecha_nacimiento: fechaNac,
+                Id_Direccion: idDir,
+                razon_social: null
+            };
+
+            const creado = await crearCliente(payload);
+
+            let clienteFinal = creado;
+            if (!clienteFinal?.Id_Cliente && (dniLimpio || rtnLimpio)) {
+                clienteFinal = await buscarCliente(dniLimpio || rtnLimpio);
+            }
+
+            const edadCalculada =
+                clienteFinal?.edad ?? calcularEdadDesdeFecha(fechaNac);
+            const esTerceraEdadCalculado =
+                clienteFinal?.es_tercera_edad ??
+                (typeof edadCalculada === "number" ? edadCalculada >= 60 : false);
+
+            const nombreCompleto =
+                clienteFinal?.nombre_completo ||
+                [primerNombre, primerApellido].filter(Boolean).join(" ");
+
+            setClienteSeleccionado({
+                ...clienteFinal,
+                nombre_completo: nombreCompleto,
+                dni: clienteFinal?.dni ?? dniLimpio,
+                rtn: clienteFinal?.rtn ?? rtnLimpio,
+                edad: edadCalculada,
+                es_tercera_edad: Boolean(esTerceraEdadCalculado)
+            });
+
+            setIdentificacion(dniLimpio || rtnLimpio);
+            setModalNuevoClienteAbierto(false);
+            setNuevoClienteForm((prev) => ({
+                primer_nombre: "",
+                segundo_nombre: "",
+                primer_apellido: "",
+                segundo_apellido: "",
+                dni: "",
+                rtn: "",
+                correo: "",
+                password: "",
+                telefono: "",
+                fecha_nacimiento: "",
+                Id_Direccion: prev.Id_Direccion
+            }));
+        } catch (err) {
+            setErrorCliente(err.message || "No se pudo registrar el cliente.");
+        } finally {
+            setGuardandoCliente(false);
         }
     };
 
@@ -105,12 +289,49 @@ export default function PuntoVenta({ usuario, sesionCaja, onVolver }) {
                     throw new Error("No se pudo identificar la sucursal de la caja.");
                 }
 
-                const [datosProductos, datosInventario] = await Promise.all([
-                    getVistaProductos(),
-                    getInventarios()
-                ]);
+                const [datosProductos, datosInventario, datosOfertas, datosCategorias] =
+                    await Promise.all([
+                        getVistaProductos(),
+                        getInventarios(),
+                        getVistaProductosOfertas().catch(() => []),
+                        getCategorias().catch(() => [])
+                    ]);
 
-                const inventarioSucursal = datosInventario.filter(
+                const setCategoriasDinamico = new Set();
+                (Array.isArray(datosCategorias) ? datosCategorias : []).forEach((cat) => {
+                    if (cat?.estado !== undefined && !estaActivo(cat.estado)) return;
+                    const nombreCat =
+                        cat?.nombre ?? cat?.Nombre ?? cat?.descripcion ?? "";
+                    const norm = normalizarTexto(nombreCat);
+                    if (norm) {
+                        setCategoriasDinamico.add(norm);
+                    }
+                });
+                setCategoriasAutorizadas(setCategoriasDinamico);
+
+                const porcentajeOfertaPorProducto = {};
+                const nombreOfertaPorProducto = {};
+
+                (Array.isArray(datosOfertas) ? datosOfertas : []).forEach((fila) => {
+                    if (!estaActivo(fila?.estado)) return;
+
+                    const idProd =
+                        fila?.id_productos ??
+                        fila?.Id_Productos ??
+                        fila?.id_producto ??
+                        fila?.Id_Producto;
+                    const pct = normalizarPorcentajeOferta(fila?.porcentaje_descuento);
+
+                    if (idProd == null || pct <= 0) return;
+
+                    const actual = porcentajeOfertaPorProducto[idProd] || 0;
+                    if (pct > actual) {
+                        porcentajeOfertaPorProducto[idProd] = pct;
+                        nombreOfertaPorProducto[idProd] = fila?.oferta || "Oferta activa";
+                    }
+                });
+
+                const inventarioSucursal = (Array.isArray(datosInventario) ? datosInventario : []).filter(
                     (item) =>
                         Number(item.Id_Sucursal ?? item.id_sucursal) === Number(sesionCaja.Id_Sucursal)
                 );
@@ -123,18 +344,32 @@ export default function PuntoVenta({ usuario, sesionCaja, onVolver }) {
                         (stockPorProducto[idProducto] || 0) + Number(item.stock_actual || 0);
                 });
 
-                const productosAdaptados = datosProductos.map((producto) => ({
-                    id_producto: producto.id_producto,
-                    id_categoria: producto.id_categoria,
-                    categoria: producto.categoria || "",
-                    cod_barra: producto.cod_barra || "",
-                    nombre: producto.nombre,
-                    descripcion: producto.descripcion || "",
-                    precio: Number(producto.precio),
-                    porcentaje_isv: Number(producto.porcentaje_isv || 0),
-                    stock_actual: stockPorProducto[producto.id_producto] || 0,
-                    imagen: "🛒"
-                }));
+                const productosAdaptados = (Array.isArray(datosProductos) ? datosProductos : []).map(
+                    (producto) => {
+                        const idProd = producto.id_producto ?? producto.Id_Producto;
+                        const precioBase = Number(producto.precio || 0);
+                        const pctOferta = porcentajeOfertaPorProducto[idProd] || 0;
+                        const precioConOferta = redondear(
+                            precioBase * (1 - pctOferta / 100)
+                        );
+
+                        return {
+                            id_producto: idProd,
+                            id_categoria: producto.id_categoria,
+                            categoria: producto.categoria || "",
+                            cod_barra: producto.cod_barra || "",
+                            nombre: producto.nombre,
+                            descripcion: producto.descripcion || "",
+                            precio: precioBase,
+                            porcentaje_oferta: pctOferta,
+                            nombre_oferta: nombreOfertaPorProducto[idProd] || "",
+                            precio_oferta: precioConOferta,
+                            porcentaje_isv: Number(producto.porcentaje_isv || 0),
+                            stock_actual: stockPorProducto[idProd] || 0,
+                            imagen: "🛒"
+                        };
+                    }
+                );
 
                 setProductos(productosAdaptados);
             } catch (err) {
@@ -315,27 +550,53 @@ export default function PuntoVenta({ usuario, sesionCaja, onVolver }) {
         return Number(idTarjeta);
     };
 
-    const esTerceraEdad = Boolean(clienteSeleccionado?.es_tercera_edad);
+    const edadCliente =
+        clienteSeleccionado?.edad ??
+        calcularEdadDesdeFecha(clienteSeleccionado?.fecha_nacimiento);
+    const esTerceraEdad =
+        Boolean(clienteSeleccionado?.es_tercera_edad) ||
+        (typeof edadCliente === "number" && edadCliente >= 60);
+
+    const calcularLinea = (item) => {
+        const bruto = redondear(item.precio * item.cantidad);
+        const pctOferta = Number(item.porcentaje_oferta || 0);
+        const descuentoOferta =
+            pctOferta > 0 ? redondear((bruto * pctOferta) / 100) : 0;
+        const trasOferta = redondear(bruto - descuentoOferta);
+
+        const categoria = normalizarTexto(item.categoria);
+        const aplicaTerceraEdad =
+            esTerceraEdad && categoriasAutorizadas.has(categoria);
+        const descuentoTerceraEdad = aplicaTerceraEdad
+            ? redondear(trasOferta * 0.25)
+            : 0;
+
+        const base = redondear(trasOferta - descuentoTerceraEdad);
+        const impuestoLinea = redondear((base * Number(item.porcentaje_isv || 0)) / 100);
+
+        return {
+            bruto,
+            descuentoOferta,
+            descuentoTerceraEdad,
+            base,
+            impuestoLinea
+        };
+    };
 
     const totales = carrito.reduce(
         (acumulado, item) => {
-            const bruto = redondear(item.precio * item.cantidad);
-            const categoria = normalizarCategoria(item.categoria);
-            const aplicaDescuento =
-                esTerceraEdad && CATEGORIAS_DESCUENTO_TERCERA_EDAD.has(categoria);
-            const descuento = aplicaDescuento ? redondear(bruto * 0.25) : 0;
-            const base = redondear(bruto - descuento);
-            const impuestoLinea = redondear((base * item.porcentaje_isv) / 100);
+            const linea = calcularLinea(item);
 
-            acumulado.descuentoTotal += descuento;
+            acumulado.descuentoOfertaTotal += linea.descuentoOferta;
+            acumulado.descuentoTerceraEdadTotal += linea.descuentoTerceraEdad;
 
-            if (item.porcentaje_isv === 0) {
-                acumulado.subtotalExento += base;
+            if (Number(item.porcentaje_isv || 0) === 0) {
+                acumulado.subtotalExento += linea.base;
             } else {
-                acumulado.subtotalGravado += base;
+                acumulado.subtotalGravado += linea.base;
             }
 
-            acumulado.impuesto += impuestoLinea;
+            acumulado.impuesto += linea.impuestoLinea;
 
             return acumulado;
         },
@@ -343,14 +604,17 @@ export default function PuntoVenta({ usuario, sesionCaja, onVolver }) {
             subtotalExento: 0,
             subtotalGravado: 0,
             impuesto: 0,
-            descuentoTotal: 0
+            descuentoOfertaTotal: 0,
+            descuentoTerceraEdadTotal: 0
         }
     );
 
     const subtotalExento = redondear(totales.subtotalExento);
     const subtotalGravado = redondear(totales.subtotalGravado);
     const impuesto = redondear(totales.impuesto);
-    const descuentoTotal = redondear(totales.descuentoTotal);
+    const descuentoOfertaTotal = redondear(totales.descuentoOfertaTotal);
+    const descuentoTerceraEdadTotal = redondear(totales.descuentoTerceraEdadTotal);
+    const totalDescuentos = redondear(descuentoOfertaTotal + descuentoTerceraEdadTotal);
     const totalVenta = redondear(subtotalExento + subtotalGravado + impuesto);
 
     const cambio =
@@ -430,6 +694,7 @@ export default function PuntoVenta({ usuario, sesionCaja, onVolver }) {
             setClienteSeleccionado(null);
             setIdentificacion("");
             setErrorCliente("");
+            setModalNuevoClienteAbierto(false);
 
             if (idNuevaFactura) {
                 setFacturaEmitidaId(idNuevaFactura);
@@ -497,33 +762,50 @@ export default function PuntoVenta({ usuario, sesionCaja, onVolver }) {
                     )}
 
                     <div className="pos-lista-productos">
-                        {productosFiltrados.map((producto) => (
-                            <article
-                                className="pos-producto"
-                                key={producto.id_producto}
-                            >
-                                <span className="pos-producto-imagen">
-                                    {producto.imagen}
-                                </span>
-
-                                <div>
-                                    <strong>{producto.nombre}</strong>
-                                    <small>Código: {producto.cod_barra}</small>
-                                    <small>Existencias: {producto.stock_actual}</small>
-                                    <strong>
-                                        L. {producto.precio.toFixed(2)}
-                                    </strong>
-                                </div>
-
-                                <button
-                                    type="button"
-                                    onClick={() => agregarProducto(producto)}
-                                    disabled={producto.stock_actual <= 0}
+                        {productosFiltrados.map((producto) => {
+                            const tieneOferta = producto.porcentaje_oferta > 0;
+                            return (
+                                <article
+                                    className="pos-producto"
+                                    key={producto.id_producto}
                                 >
-                                    Agregar
-                                </button>
-                            </article>
-                        ))}
+                                    <span className="pos-producto-imagen">
+                                        {producto.imagen}
+                                    </span>
+
+                                    <div>
+                                        <strong>{producto.nombre}</strong>
+                                        <small>Código: {producto.cod_barra}</small>
+                                        <small>Existencias: {producto.stock_actual}</small>
+                                        {tieneOferta ? (
+                                            <>
+                                                <small>
+                                                    Oferta (-{formatearPorcentaje(producto.porcentaje_oferta)}%)
+                                                </small>
+                                                <strong>
+                                                    L. {producto.precio_oferta.toFixed(2)}{" "}
+                                                    <small>
+                                                        (antes L. {producto.precio.toFixed(2)})
+                                                    </small>
+                                                </strong>
+                                            </>
+                                        ) : (
+                                            <strong>
+                                                L. {producto.precio.toFixed(2)}
+                                            </strong>
+                                        )}
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => agregarProducto(producto)}
+                                        disabled={producto.stock_actual <= 0}
+                                    >
+                                        Agregar
+                                    </button>
+                                </article>
+                            );
+                        })}
                     </div>
                 </section>
 
@@ -549,9 +831,16 @@ export default function PuntoVenta({ usuario, sesionCaja, onVolver }) {
                             <button type="submit" disabled={buscandoCliente}>
                                 {buscandoCliente ? "Buscando..." : "Buscar cliente"}
                             </button>
+
+                            <button
+                                type="button"
+                                onClick={() => abrirModalNuevoCliente(identificacion)}
+                            >
+                                Nuevo cliente
+                            </button>
                         </form>
 
-                        {errorCliente && (
+                        {errorCliente && !modalNuevoClienteAbierto && (
                             <p className="pos-error">{errorCliente}</p>
                         )}
 
@@ -575,10 +864,10 @@ export default function PuntoVenta({ usuario, sesionCaja, onVolver }) {
 
                                 <p>
                                     <strong>Edad:</strong>{" "}
-                                    {clienteSeleccionado.edad ?? "No disponible"}
+                                    {edadCliente ?? "No disponible"}
                                 </p>
 
-                                {clienteSeleccionado.es_tercera_edad && (
+                                {esTerceraEdad && (
                                     <p className="pos-info">
                                         Cliente de tercera edad. Se aplicará el descuento
                                         únicamente a los rubros autorizados.
@@ -591,6 +880,7 @@ export default function PuntoVenta({ usuario, sesionCaja, onVolver }) {
                                         setClienteSeleccionado(null);
                                         setIdentificacion("");
                                         setErrorCliente("");
+                                        setModalNuevoClienteAbierto(false);
                                     }}
                                 >
                                     Quitar cliente
@@ -609,47 +899,54 @@ export default function PuntoVenta({ usuario, sesionCaja, onVolver }) {
                     {carrito.length === 0 ? (
                         <p>No hay productos agregados.</p>
                     ) : (
-                        carrito.map((item) => (
-                            <div className="pos-item" key={item.id_producto}>
-                                <div className="pos-item-info">
-                                    <strong>{item.nombre}</strong>
-                                    <small>
-                                        L. {item.precio.toFixed(2)} × {item.cantidad}
-                                    </small>
-                                </div>
+                        carrito.map((item) => {
+                            const linea = calcularLinea(item);
+                            const tieneOferta = Number(item.porcentaje_oferta || 0) > 0;
 
-                                <div className="pos-cantidad">
+                            return (
+                                <div className="pos-item" key={item.id_producto}>
+                                    <div className="pos-item-info">
+                                        <strong>{item.nombre}</strong>
+                                        <small>
+                                            {tieneOferta
+                                                ? `L. ${item.precio_oferta.toFixed(2)} (oferta -${formatearPorcentaje(item.porcentaje_oferta)}%) × ${item.cantidad}`
+                                                : `L. ${item.precio.toFixed(2)} × ${item.cantidad}`}
+                                        </small>
+                                    </div>
+
+                                    <div className="pos-cantidad">
+                                        <button
+                                            type="button"
+                                            onClick={() => cambiarCantidad(item.id_producto, -1)}
+                                        >
+                                            −
+                                        </button>
+
+                                        <strong>{item.cantidad}</strong>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => cambiarCantidad(item.id_producto, 1)}
+                                            disabled={item.cantidad >= item.stock_actual}
+                                        >
+                                            +
+                                        </button>
+                                    </div>
+
+                                    <strong>
+                                        L. {linea.base.toFixed(2)}
+                                    </strong>
+
                                     <button
                                         type="button"
-                                        onClick={() => cambiarCantidad(item.id_producto, -1)}
+                                        className="pos-eliminar"
+                                        onClick={() => eliminarProducto(item.id_producto)}
                                     >
-                                        −
-                                    </button>
-
-                                    <strong>{item.cantidad}</strong>
-
-                                    <button
-                                        type="button"
-                                        onClick={() => cambiarCantidad(item.id_producto, 1)}
-                                        disabled={item.cantidad >= item.stock_actual}
-                                    >
-                                        +
+                                        Eliminar
                                     </button>
                                 </div>
-
-                                <strong>
-                                    L. {(item.precio * item.cantidad).toFixed(2)}
-                                </strong>
-
-                                <button
-                                    type="button"
-                                    className="pos-eliminar"
-                                    onClick={() => eliminarProducto(item.id_producto)}
-                                >
-                                    Eliminar
-                                </button>
-                            </div>
-                        ))
+                            );
+                        })
                     )}
 
                     <div className="pos-resumen">
@@ -663,10 +960,24 @@ export default function PuntoVenta({ usuario, sesionCaja, onVolver }) {
                             <strong>L. {subtotalGravado.toFixed(2)}</strong>
                         </div>
 
-                        {descuentoTotal > 0 && (
+                        {descuentoOfertaTotal > 0 && (
+                            <div className="pos-total">
+                                <span>Descuento por oferta:</span>
+                                <strong>- L. {descuentoOfertaTotal.toFixed(2)}</strong>
+                            </div>
+                        )}
+
+                        {descuentoTerceraEdadTotal > 0 && (
                             <div className="pos-total">
                                 <span>Descuento tercera edad:</span>
-                                <strong>- L. {descuentoTotal.toFixed(2)}</strong>
+                                <strong>- L. {descuentoTerceraEdadTotal.toFixed(2)}</strong>
+                            </div>
+                        )}
+
+                        {totalDescuentos > 0 && (
+                            <div className="pos-total">
+                                <span>Total descuentos:</span>
+                                <strong>- L. {totalDescuentos.toFixed(2)}</strong>
                             </div>
                         )}
 
@@ -864,6 +1175,200 @@ export default function PuntoVenta({ usuario, sesionCaja, onVolver }) {
                     </div>
                 </section>
             </main>
+
+            {modalNuevoClienteAbierto && (
+                <div
+                    className="pos-modal-overlay"
+                    onClick={cerrarModalNuevoCliente}
+                >
+                    <div
+                        className="pos-modal"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="pos-modal-header">
+                            <h3>Registrar nuevo cliente</h3>
+                            <button
+                                type="button"
+                                className="pos-modal-cerrar"
+                                onClick={cerrarModalNuevoCliente}
+                            >
+                                ✕
+                            </button>
+                        </div>
+
+                        <p className="pos-info">
+                            Si el cliente tiene 60 años o más, se aplicará el descuento de tercera edad en categorías autorizadas.
+                        </p>
+
+                        {errorCliente && (
+                            <p className="pos-error">{errorCliente}</p>
+                        )}
+
+                        <form
+                            className="pos-modal-form"
+                            onSubmit={registrarClienteRapido}
+                        >
+                            <div className="pos-modal-grid">
+                                <input
+                                    type="text"
+                                    placeholder="Primer nombre *"
+                                    value={nuevoClienteForm.primer_nombre}
+                                    onChange={(e) =>
+                                        setNuevoClienteForm((prev) => ({
+                                            ...prev,
+                                            primer_nombre: e.target.value
+                                        }))
+                                    }
+                                />
+                                <input
+                                    type="text"
+                                    placeholder="Segundo nombre"
+                                    value={nuevoClienteForm.segundo_nombre}
+                                    onChange={(e) =>
+                                        setNuevoClienteForm((prev) => ({
+                                            ...prev,
+                                            segundo_nombre: e.target.value
+                                        }))
+                                    }
+                                />
+                                <input
+                                    type="text"
+                                    placeholder="Primer apellido *"
+                                    value={nuevoClienteForm.primer_apellido}
+                                    onChange={(e) =>
+                                        setNuevoClienteForm((prev) => ({
+                                            ...prev,
+                                            primer_apellido: e.target.value
+                                        }))
+                                    }
+                                />
+                                <input
+                                    type="text"
+                                    placeholder="Segundo apellido"
+                                    value={nuevoClienteForm.segundo_apellido}
+                                    onChange={(e) =>
+                                        setNuevoClienteForm((prev) => ({
+                                            ...prev,
+                                            segundo_apellido: e.target.value
+                                        }))
+                                    }
+                                />
+                                <input
+                                    type="text"
+                                    placeholder="DNI"
+                                    value={nuevoClienteForm.dni}
+                                    onChange={(e) =>
+                                        setNuevoClienteForm((prev) => ({
+                                            ...prev,
+                                            dni: e.target.value
+                                        }))
+                                    }
+                                />
+                                <input
+                                    type="text"
+                                    placeholder="RTN (opcional)"
+                                    value={nuevoClienteForm.rtn}
+                                    onChange={(e) =>
+                                        setNuevoClienteForm((prev) => ({
+                                            ...prev,
+                                            rtn: e.target.value
+                                        }))
+                                    }
+                                />
+                                <input
+                                    type="email"
+                                    placeholder="Correo electrónico *"
+                                    value={nuevoClienteForm.correo}
+                                    onChange={(e) =>
+                                        setNuevoClienteForm((prev) => ({
+                                            ...prev,
+                                            correo: e.target.value
+                                        }))
+                                    }
+                                />
+                                <input
+                                    type="password"
+                                    placeholder="Contraseña *"
+                                    value={nuevoClienteForm.password}
+                                    onChange={(e) =>
+                                        setNuevoClienteForm((prev) => ({
+                                            ...prev,
+                                            password: e.target.value
+                                        }))
+                                    }
+                                />
+                                <input
+                                    type="text"
+                                    placeholder="Teléfono (opcional)"
+                                    value={nuevoClienteForm.telefono}
+                                    onChange={(e) =>
+                                        setNuevoClienteForm((prev) => ({
+                                            ...prev,
+                                            telefono: e.target.value
+                                        }))
+                                    }
+                                />
+                                <div className="pos-modal-campo">
+                                    <label>Fecha de nacimiento:</label>
+                                    <input
+                                        type="date"
+                                        value={nuevoClienteForm.fecha_nacimiento}
+                                        onChange={(e) =>
+                                            setNuevoClienteForm((prev) => ({
+                                                ...prev,
+                                                fecha_nacimiento: e.target.value
+                                            }))
+                                        }
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="pos-modal-campo">
+                                <label>Dirección *:</label>
+                                <select
+                                    value={nuevoClienteForm.Id_Direccion}
+                                    onChange={(e) =>
+                                        setNuevoClienteForm((prev) => ({
+                                            ...prev,
+                                            Id_Direccion: e.target.value
+                                        }))
+                                    }
+                                >
+                                    <option value="">Seleccione una dirección</option>
+                                    {direcciones.map((dir) => {
+                                        const idDir = obtenerIdDireccion(dir);
+                                        return (
+                                            <option key={idDir} value={String(idDir)}>
+                                                {describirDireccion(dir)}
+                                            </option>
+                                        );
+                                    })}
+                                </select>
+                            </div>
+
+                            <div className="pos-modal-acciones">
+                                <button
+                                    type="button"
+                                    className="pos-btn-cancelar"
+                                    onClick={cerrarModalNuevoCliente}
+                                    disabled={guardandoCliente}
+                                >
+                                    Cancelar
+                                </button>
+                                <button
+                                    type="submit"
+                                    className="pos-btn-confirmar"
+                                    disabled={guardandoCliente}
+                                >
+                                    {guardandoCliente
+                                        ? "Registrando..."
+                                        : "Guardar y usar cliente"}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

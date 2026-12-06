@@ -1,7 +1,6 @@
 from sqlalchemy.orm import Session
 from app.models.models import ProductoOferta, Producto, Oferta
 from app.schemas.schemas import ProductoOfertaCreate, ProductoOfertaUpdate
-from datetime import date
 
 
 def get_productos_ofertas(db: Session) -> list[ProductoOferta]:
@@ -21,20 +20,16 @@ def crear_producto_oferta(db: Session, data: ProductoOfertaCreate) -> ProductoOf
     if not db.get(Producto, data.Id_Productos):
         return None
     
-    oferta = db.get(Oferta, data.Id_Oferta)
-
-    if oferta is None:
+    if not db.get(Oferta, data.Id_Oferta):
         return None
-
-    if oferta.estado != 1 or oferta.fecha_fin < date.today():
-        return None
-        
+    
     if get_producto_oferta_existente(db, data.Id_Productos, data.Id_Oferta):
         return None
 
     nuevo_producto_oferta = ProductoOferta(
         Id_Productos=data.Id_Productos,
-        Id_Oferta=data.Id_Oferta
+        Id_Oferta=data.Id_Oferta,
+        estado=data.estado
     )
 
     db.add(nuevo_producto_oferta)
@@ -50,14 +45,8 @@ def actualizar_producto_oferta(db: Session, id: int, data: ProductoOfertaUpdate)
     if not db.get(Producto, data.Id_Productos):
         return None
     
-    oferta = db.get(Oferta, data.Id_Oferta)
-
-    if oferta is None:
+    if not db.get(Oferta, data.Id_Oferta):
         return None
-
-    if oferta.estado != 1 or oferta.fecha_fin < date.today():
-        return None
-        
     producto_oferta_existente = get_producto_oferta_existente(db, data.Id_Productos, data.Id_Oferta)
 
     if (producto_oferta_existente and producto_oferta_existente.Id_ProductosOfertas != id):
@@ -65,6 +54,7 @@ def actualizar_producto_oferta(db: Session, id: int, data: ProductoOfertaUpdate)
     
     prod.Id_Productos = data.Id_Productos
     prod.Id_Oferta = data.Id_Oferta
+    prod.estado = data.estado
     db.commit()
     db.refresh(prod)
     return prod
@@ -79,3 +69,15 @@ def eliminar_producto_oferta(db:Session, id: int) -> bool | None:
     db.commit()
 
     return True
+
+def desactivar_productos_oferta_por_oferta(db: Session, id_oferta: int) -> int:
+    actualizados = (
+        db.query(ProductoOferta)
+        .filter(
+            ProductoOferta.Id_Oferta == id_oferta,
+            ProductoOferta.estado != 0,
+        )
+        .update({ProductoOferta.estado: 0}, synchronize_session=False)
+    )
+    db.commit()
+    return actualizados

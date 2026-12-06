@@ -186,22 +186,51 @@
 
 .ticket-detalle thead th {
   text-align: left;
-  padding: 0.55rem 0.4rem;
+  padding: 0.55rem 0.45rem;
   color: var(--valora-verde-principal);
   border-bottom: 2px solid var(--valora-verde-principal);
   font-weight: 700;
   white-space: nowrap;
 }
 
+.ticket-detalle thead th:nth-child(2),
+.ticket-detalle thead th:nth-child(3),
+.ticket-detalle thead th:nth-child(4),
+.ticket-detalle thead th:nth-child(5) {
+  text-align: right;
+}
+
 .ticket-detalle tbody td {
-  padding: 0.6rem 0.4rem;
+  padding: 0.65rem 0.45rem;
   border-bottom: 1px solid #F0EAE1;
   vertical-align: top;
 }
 
+.ticket-detalle tbody td:not(:first-child),
 .ticket-detalle .num {
   text-align: right;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.producto-nombre {
+  font-weight: 500;
+  color: var(--valora-gris);
+  margin-bottom: 0.2rem;
+}
+
+.detalle-desc {
+  display: block;
+  font-size: 0.76rem;
+  color: #555555;
+  line-height: 1.35;
+  margin-top: 0.1rem;
+  white-space: nowrap;
+}
+
+.detalle-desc-total {
+  font-weight: 600;
+  color: var(--valora-verde-principal);
 }
 
 .ticket-totales {
@@ -228,6 +257,7 @@
 .fila-total span:last-child {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .total-final {
@@ -241,6 +271,7 @@
 .total-final strong:last-child {
   color: var(--valora-naranja);
   font-size: 1.15rem;
+  white-space: nowrap;
 }
 
 .ticket-pago {

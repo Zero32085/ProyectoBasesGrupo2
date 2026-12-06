@@ -1,18 +1,28 @@
+from datetime import date
+from sqlalchemy import Date, func
 from sqlalchemy.orm import Session
 from app.models.models import Oferta
 from app.schemas.schemas import OfertaCreate, OfertaUpdate
-from datetime import date
+from app.crud.crud_producto_oferta import desactivar_productos_oferta_por_oferta
 
-def desactivar_ofertas_vencidas(db: Session):
-    db.query(Oferta).filter(
-        Oferta.fecha_fin < date.today(),
-        Oferta.estado == 1
-    ).update({Oferta.estado: 0})
-
-    db.commit()
 
 def get_ofertas(db: Session) ->list[Oferta] | None:
-    desactivar_ofertas_vencidas(db)
+    hoy = date.today()
+
+    ofertas_vencidas = (
+        db.query(Oferta)
+        .filter(
+            Oferta.estado == 1,
+            func.cast(Oferta.fecha_fin, Date) < hoy,
+        )
+        .all()
+    )
+
+    if ofertas_vencidas:
+        for oferta in ofertas_vencidas:
+            oferta.estado = 0
+            desactivar_productos_oferta_por_oferta(db, oferta.Id_Oferta)
+        db.commit()
     return db.query(Oferta).all()
 
 def get_ofertas_id(db:Session, id:int) -> Oferta | None:
@@ -57,6 +67,9 @@ def actualizar_oferta (db:Session, id:int, data:OfertaUpdate) -> Oferta | None:
     oferta.fecha_inicio= data.fecha_inicio
     oferta.fecha_fin= data.fecha_fin
     oferta.estado= data.estado
+    
+    if data.estado == 0:
+        desactivar_productos_oferta_por_oferta(db, oferta.Id_Oferta)
 
     db.commit()
     db.refresh(oferta)
