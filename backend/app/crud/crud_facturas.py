@@ -2,8 +2,9 @@ import unicodedata
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
-from sqlalchemy import text
+
 from fastapi import HTTPException
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.models.models import (
@@ -131,8 +132,6 @@ def generar_numero_factura(autorizacion):
 
 def registrar_factura(db: Session, data: FacturaCreate):
     try:
-        # 1. Bloquear la autorización para evitar
-        # que dos ventas utilicen el mismo correlativo.
         autorizacion = (
             db.query(AutorizacionesSAR)
             .filter(
@@ -161,7 +160,6 @@ def registrar_factura(db: Session, data: FacturaCreate):
                 detail="La autorización no corresponde a esta sucursal."
             )
 
-        # 2. Verificar empleado y cliente.
         empleado = (
             db.query(Empleado)
             .filter(Empleado.codigo_empleado == "WEB001")
@@ -180,8 +178,6 @@ def registrar_factura(db: Session, data: FacturaCreate):
                 detail="No se encontró el empleado en esta sucursal."
             )
 
-        # Verificar que el empleado tenga una sesión de caja abierta
-        # en la sucursal donde está realizando la venta (excepto tienda en línea WEB001).
         if empleado.codigo_empleado != "WEB001":
             sesion_abierta = (
                 db.query(SesionCaja)
@@ -202,9 +198,19 @@ def registrar_factura(db: Session, data: FacturaCreate):
                     detail="No puedes registrar la venta porque no tienes una sesión de caja abierta en esta sucursal."
                 )
 
-        cliente = db.query(Cliente).filter(
-            Cliente.Id_Cliente == data.Id_Cliente
-        ).first()
+        cliente = None
+        if data.Id_Cliente:
+            cliente = db.query(Cliente).filter(
+                Cliente.Id_Cliente == data.Id_Cliente
+            ).first()
+
+        if not cliente:
+            cliente = (
+                db.query(Cliente)
+                .filter(Cliente.razon_social == "Consumidor Final")
+                .order_by(Cliente.Id_Cliente.asc())
+                .first()
+            )
 
         if not cliente:
             raise HTTPException(
@@ -212,7 +218,6 @@ def registrar_factura(db: Session, data: FacturaCreate):
                 detail="No se encontró el cliente."
             )
 
-        # 3. Verificar si corresponde el descuento.
         persona = db.query(Persona).filter(
             Persona.Id_Persona == cliente.Id_Persona
         ).first()
@@ -224,7 +229,6 @@ def registrar_factura(db: Session, data: FacturaCreate):
         )
         categorias_autorizadas = obtener_categorias_autorizadas(db) if es_tercera_edad else set()
 
-        # 4. Preparar los importes.
         subtotal_exento = Decimal("0.00")
         subtotal_gravado_15 = Decimal("0.00")
         subtotal_gravado_18 = Decimal("0.00")
@@ -326,7 +330,6 @@ def registrar_factura(db: Session, data: FacturaCreate):
             + impuesto_total
         )
 
-        # 5. Verificar los pagos.
         total_pagado = sum(
             (Decimal(str(pago.monto_pagado)) for pago in data.pagos),
             Decimal("0.00")
@@ -353,7 +356,7 @@ def registrar_factura(db: Session, data: FacturaCreate):
             if pago.Id_Tarjeta is not None:
                 tarjeta = db.query(Tarjeta).filter(
                     Tarjeta.Id_Tarjeta == pago.Id_Tarjeta,
-                    Tarjeta.Id_Cliente == data.Id_Cliente,
+                    Tarjeta.Id_Cliente == cliente.Id_Cliente,
                     Tarjeta.estado == 1
                 ).first()
 
@@ -363,7 +366,6 @@ def registrar_factura(db: Session, data: FacturaCreate):
                         detail="La tarjeta no corresponde al cliente."
                     )
 
-        # 6. Verificar existencias de la sucursal.
         for id_producto, cantidad in cantidades_por_producto.items():
             inventarios = (
                 db.query(Inventario)
@@ -404,12 +406,11 @@ def registrar_factura(db: Session, data: FacturaCreate):
                 inventario.stock_actual = existencia - descontar
                 restante -= descontar
 
-        # 7. Generar el número de factura y guardarla.
         numero_factura = generar_numero_factura(autorizacion)
 
         factura = Factura(
             Id_Sucursal=data.Id_Sucursal,
-            Id_Cliente=data.Id_Cliente,
+            Id_Cliente=cliente.Id_Cliente,
             Id_Empleado=empleado.Id_Empleado,
             Id_autorizacion_sar=data.Id_autorizacion_sar,
             numero_factura=numero_factura,
@@ -432,7 +433,6 @@ def registrar_factura(db: Session, data: FacturaCreate):
         db.add(factura)
         db.flush()
 
-        # 8. Guardar los detalles.
         for detalle in detalles_preparados:
             db.add(
                 DetalleFactura(
@@ -441,7 +441,6 @@ def registrar_factura(db: Session, data: FacturaCreate):
                 )
             )
 
-        # 9. Guardar los pagos.
         for pago in data.pagos:
             db.add(
                 PagoFactura(
@@ -453,10 +452,8 @@ def registrar_factura(db: Session, data: FacturaCreate):
                 )
             )
 
-        # 10. Avanzar el correlativo.
         autorizacion.correlativo_actual += 1
 
-        # Confirmar todas las operaciones juntas.
         db.commit()
         db.refresh(factura)
 

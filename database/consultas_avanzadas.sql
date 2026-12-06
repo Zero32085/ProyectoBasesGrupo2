@@ -3,7 +3,7 @@
 
 ALTER TABLE Paises ALTER COLUMN moneda TYPE VARCHAR(100);
 
-CREATE VIEW vw_productos AS
+CREATE OR REPLACE VIEW vw_productos AS
 SELECT
     p.Id_Producto,
     p.Id_Sucursal,
@@ -30,7 +30,7 @@ INNER JOIN Sucursales s
     ON p.Id_Sucursal = s.Id_Sucursal;
 
 
-CREATE VIEW vw_inventarios AS
+CREATE VIEW OR REPLACE vw_inventarios AS
 SELECT
     i.Id_Inventario,
     i.Id_Producto,
@@ -79,7 +79,7 @@ LEFT JOIN Pagos_Facturas pf ON pf.Id_Factura = f.Id_Factura
 LEFT JOIN Metodos_Pagos mp  ON mp.Id_Metodo_Pago = pf.Id_Metodo_Pago
 GROUP BY s.Id_Sesion, c.Id_Caja, e.Id_Empleado, p.Id_Persona, t.Id_TurnoEmpleado;
 
-ALTER TABLE productos_ofertas ADD estado INT NOT NULL DEFAULT 1
+ALTER TABLE productos_ofertas ADD estado INT NOT NULL DEFAULT 1;
 
 --productos con ofertas
 CREATE OR REPLACE VIEW vw_productos_ofertas AS
@@ -196,8 +196,8 @@ LIMIT 1;
 
 --nombre: Alterar descuentos de facturas
 ALTER TABLE detalle_facturas
-    ADD COLUMN descuento_oferta NUMERIC(8, 2) NOT NULL DEFAULT 0.00,
-    ADD COLUMN descuento_tercera_edad NUMERIC(8, 2) NOT NULL DEFAULT 0.00,
+    ADD COLUMN IF NOT EXISTS descuento_oferta NUMERIC(8, 2) NOT NULL DEFAULT 0.00,
+    ADD COLUMN IF NOT EXISTS descuento_tercera_edad NUMERIC(8, 2) NOT NULL DEFAULT 0.00,
     ADD CONSTRAINT ck_detalle_fact_desc_oferta CHECK (descuento_oferta >= 0),
     ADD CONSTRAINT ck_detalle_fact_desc_3ra_edad CHECK (descuento_tercera_edad >= 0);
 

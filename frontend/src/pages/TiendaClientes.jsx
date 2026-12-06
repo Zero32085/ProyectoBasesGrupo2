@@ -6,6 +6,7 @@ import { getSucursales } from "../services/sucursalesService";
 import { getVistaProductosOfertas } from "../services/productoOfertaService";
 import { getAutorizacionSAR, registrarFactura } from "../services/facturaService";
 import { registrarPedidoDomicilio } from "../services/domicilioService";
+import { guardarDireccionCliente } from "../services/direccionesService";
 import { getClientes } from "../services/clientesService";
 import ProductoCard from "../components/ProductoCard";
 import CarritoSidebar from "../components/CarritoSidebar";
@@ -75,6 +76,18 @@ function obtenerValorCandidatoUsuario(usuario, claves = []) {
         }
     }
     return undefined;
+}
+
+function extraerIdDireccionDeRespuesta(respuesta) {
+    if (!respuesta || typeof respuesta !== "object") return null;
+    const id =
+        respuesta.Id_Direccion ??
+        respuesta.id_direccion ??
+        respuesta.direccion?.Id_Direccion ??
+        respuesta.direccion?.id_direccion ??
+        null;
+    const num = Number(id);
+    return Number.isFinite(num) && num > 0 ? num : null;
 }
 
 function resolverEsTerceraEdad(usuario) {
@@ -594,6 +607,7 @@ export default function TiendaCliente({ usuarioActivo, onAbrirLogin, onCerrarSes
         metodoPago,
         idTarjeta,
         idCliente,
+        idPersona,
         totalPagar,
         domicilio
     }) => {
@@ -615,8 +629,42 @@ export default function TiendaCliente({ usuarioActivo, onAbrirLogin, onCerrarSes
             throw new Error("Selecciona una sucursal antes de confirmar la compra.");
         }
 
+        const idPersonaFinal = Number(
+            idPersona ??
+                obtenerValorCandidatoUsuario(usuarioCombinado, [
+                    "Id_Persona",
+                    "id_persona"
+                ]) ??
+                0
+        );
+
         setProcesandoCompra(true);
         try {
+            let idDireccionAsignada = null;
+
+            if (domicilio) {
+                if (!idPersonaFinal) {
+                    throw new Error(
+                        "No se encontró el identificador de persona del cliente para asignar la dirección."
+                    );
+                }
+
+                const respuestaDireccion = await guardarDireccionCliente(idPersonaFinal, {
+                    Id_Ciudad: Number(domicilio.Id_Ciudad),
+                    colonia: domicilio.colonia,
+                    calle: domicilio.calle,
+                    referencia: domicilio.referencia,
+                    estado: domicilio.estado ?? 1
+                });
+
+                idDireccionAsignada = extraerIdDireccionDeRespuesta(respuestaDireccion);
+                if (!idDireccionAsignada) {
+                    throw new Error(
+                        "La dirección se guardó pero no devolvió Id_Direccion."
+                    );
+                }
+            }
+
             const autorizacion = await getAutorizacionSAR(idSucursal);
             const idAutorizacion = extraerIdAutorizacionSAR(autorizacion);
 
@@ -663,7 +711,7 @@ export default function TiendaCliente({ usuarioActivo, onAbrirLogin, onCerrarSes
                     Id_Factura: Number(idNuevaFactura),
                     nombre_destinatario: domicilio.nombre_destinatario,
                     tarifa: domicilio.tarifa,
-                    Id_Direccion: domicilio.id_direccion
+                    Id_Direccion: Number(idDireccionAsignada)
                 });
             }
 

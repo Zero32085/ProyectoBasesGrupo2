@@ -47,7 +47,6 @@ def get_cliente_por_persona(db: Session, id_persona: int) -> Cliente | None:
 def get_ciudad_por_id(db: Session, id_ciudad: int) -> Ciudad | None:
     return db.query(Ciudad).filter(Ciudad.Id_Ciudad == id_ciudad).first()
 
-
 def asignar_direccion_cliente(
     db: Session,
     id_persona: int,
@@ -67,11 +66,7 @@ def asignar_direccion_cliente(
             colonia=data.colonia.strip(),
             calle=data.calle.strip() if data.calle and data.calle.strip() else None,
             referencia=data.referencia.strip(),
-            nombre_destinatario=(
-                data.nombre_destinatario.strip()
-                if data.nombre_destinatario and data.nombre_destinatario.strip()
-                else None
-            ),
+            estado=getattr(data, "estado", 1),
         )
         db.add(nueva_direccion)
         db.flush()

@@ -99,7 +99,9 @@ export async function guardarDireccionCliente(idPersona, payloadDireccion) {
         Id_Ciudad: Number(payloadDireccion.Id_Ciudad ?? 1),
         colonia: payloadDireccion.colonia?.trim(),
         referencia: payloadDireccion.referencia?.trim(),
-        estado: payloadDireccion.estado?.trim(),
+        estado: typeof payloadDireccion.estado === "string"
+        ? payloadDireccion.estado.trim() || 1
+        : (payloadDireccion.estado ?? 1),
     };
 
     if (payloadDireccion.calle && payloadDireccion.calle.trim()) {

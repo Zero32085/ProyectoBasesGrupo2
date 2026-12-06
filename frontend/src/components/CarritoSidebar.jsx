@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { crearTarjeta, getTarjetasPorCliente } from "../services/tarjetasService";
 
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 const TARIFA_ENVIO = 50.0;
 
 const redondear = (valor) => Number(Number(valor || 0).toFixed(2));
@@ -10,9 +11,11 @@ const extraerUltimosCuatro = (valor = "") =>
 
 const formatearMes = (mes) => String(mes || "").padStart(2, "0");
 
-function normalizarListaTarjetas(respuesta) {
+function normalizarLista(respuesta, claves = []) {
     if (Array.isArray(respuesta)) return respuesta;
-    if (Array.isArray(respuesta?.tarjetas)) return respuesta.tarjetas;
+    for (const clave of claves) {
+        if (Array.isArray(respuesta?.[clave])) return respuesta[clave];
+    }
     if (Array.isArray(respuesta?.data)) return respuesta.data;
     if (Array.isArray(respuesta?.items)) return respuesta.items;
     return [];
@@ -34,6 +37,24 @@ function obtenerIdClienteDeUsuario(usuario) {
         usuario.Id_Usuario ??
         usuario.id_usuario ??
         usuario.id ??
+        0;
+    const num = Number(candidato);
+    return Number.isFinite(num) && num > 0 ? num : 0;
+}
+
+function obtenerIdPersonaDeUsuario(usuario) {
+    if (!usuario || typeof usuario !== "object") {
+        return 0;
+    }
+    const candidato =
+        usuario.Id_Persona ??
+        usuario.id_persona ??
+        usuario.persona?.Id_Persona ??
+        usuario.persona?.id_persona ??
+        usuario.cliente?.Id_Persona ??
+        usuario.cliente?.id_persona ??
+        usuario.usuario?.Id_Persona ??
+        usuario.usuario?.id_persona ??
         0;
     const num = Number(candidato);
     return Number.isFinite(num) && num > 0 ? num : 0;
@@ -74,6 +95,35 @@ function obtenerPrecioUnitarioEfectivo(item) {
     return precioBase;
 }
 
+async function getPaises() {
+    const res = await fetch(`${API_URL}/ubicaciones/paises`);
+    if (!res.ok) throw new Error("No se pudieron cargar los países.");
+    const data = await res.json();
+    return normalizarLista(data, ["paises"]);
+}
+
+async function getDepartamentosPorPais(idPais) {
+    const res = await fetch(`${API_URL}/ubicaciones/departamentos?id_pais=${idPais}`);
+    if (!res.ok) throw new Error("No se pudieron cargar los departamentos.");
+    const data = await res.json();
+    return normalizarLista(data, ["departamentos"]).filter((d) => {
+        const pId = d.Id_Pais ?? d.id_pais;
+        return pId === undefined || Number(pId) === Number(idPais);
+    });
+}
+
+async function getCiudadesPorDepartamento(idDepartamento) {
+    const res = await fetch(
+        `${API_URL}/ubicaciones/ciudades?id_departamento=${idDepartamento}`
+    );
+    if (!res.ok) throw new Error("No se pudieron cargar las ciudades.");
+    const data = await res.json();
+    return normalizarLista(data, ["ciudades"]).filter((c) => {
+        const dId = c.Id_Departamento ?? c.id_departamento;
+        return dId === undefined || Number(dId) === Number(idDepartamento);
+    });
+}
+
 export default function CarritoSidebar({
     carrito,
     onCambiarCantidad,
@@ -86,8 +136,17 @@ export default function CarritoSidebar({
 }) {
     const [esDomicilio, setEsDomicilio] = useState(false);
     const [destinatario, setDestinatario] = useState("");
-    const [direccionTexto, setDireccionTexto] = useState("");
-    const [idDireccionExistente, setIdDireccionExistente] = useState("1");
+    const [paises, setPaises] = useState([]);
+    const [departamentos, setDepartamentos] = useState([]);
+    const [ciudades, setCiudades] = useState([]);
+    const [idPais, setIdPais] = useState("");
+    const [idDepartamento, setIdDepartamento] = useState("");
+    const [idCiudad, setIdCiudad] = useState("");
+    const [colonia, setColonia] = useState("");
+    const [calle, setCalle] = useState("");
+    const [referencia, setReferencia] = useState("");
+    const [cargandoUbicaciones, setCargandoUbicaciones] = useState(false);
+
     const [metodoPago, setMetodoPago] = useState("debito");
     const [errorLocal, setErrorLocal] = useState("");
 
@@ -103,6 +162,7 @@ export default function CarritoSidebar({
     });
 
     const idClienteActivo = obtenerIdClienteDeUsuario(usuarioActivo);
+    const idPersonaActiva = obtenerIdPersonaDeUsuario(usuarioActivo);
     const tieneSesion = usuarioTieneSesionActiva(usuarioActivo, idClienteActivo);
     const idClienteParaTarjeta = idClienteActivo > 0 ? idClienteActivo : 1;
     const debeCrearTarjetaNueva =
@@ -123,7 +183,7 @@ export default function CarritoSidebar({
                 const lista = await getTarjetasPorCliente(idClienteActivo);
                 if (!activo) return;
 
-                const validas = normalizarListaTarjetas(lista);
+                const validas = normalizarLista(lista, ["tarjetas"]);
                 setTarjetasCliente(validas);
 
                 if (validas.length > 0) {
@@ -150,6 +210,103 @@ export default function CarritoSidebar({
         };
     }, [tieneSesion, idClienteActivo]);
 
+    useEffect(() => {
+        if (!esDomicilio || paises.length > 0) return;
+
+        let activo = true;
+        const cargarPaises = async () => {
+            try {
+                setCargandoUbicaciones(true);
+                const lista = await getPaises();
+                if (!activo) return;
+                setPaises(lista);
+                if (lista.length > 0) {
+                    const primerPaisId = String(lista[0].Id_Pais ?? lista[0].id_pais);
+                    setIdPais(primerPaisId);
+                }
+            } catch (err) {
+                if (activo) setErrorLocal(err?.message || "Error al cargar países.");
+            } finally {
+                if (activo) setCargandoUbicaciones(false);
+            }
+        };
+
+        cargarPaises();
+        return () => {
+            activo = false;
+        };
+    }, [esDomicilio, paises.length]);
+
+    useEffect(() => {
+        if (!esDomicilio || !idPais) {
+            setDepartamentos([]);
+            setIdDepartamento("");
+            setCiudades([]);
+            setIdCiudad("");
+            return;
+        }
+
+        let activo = true;
+        const cargarDepartamentos = async () => {
+            try {
+                setCargandoUbicaciones(true);
+                const lista = await getDepartamentosPorPais(idPais);
+                if (!activo) return;
+                setDepartamentos(lista);
+                const primerDeptoId =
+                    lista.length > 0
+                        ? String(lista[0].Id_Departamento ?? lista[0].id_departamento)
+                        : "";
+                setIdDepartamento(primerDeptoId);
+            } catch (err) {
+                if (activo) {
+                    setErrorLocal(err?.message || "Error al cargar departamentos.");
+                }
+            } finally {
+                if (activo) setCargandoUbicaciones(false);
+            }
+        };
+
+        cargarDepartamentos();
+        return () => {
+            activo = false;
+        };
+    }, [esDomicilio, idPais]);
+
+    useEffect(() => {
+        if (!esDomicilio || !idDepartamento) {
+            setCiudades([]);
+            setIdCiudad("");
+            return;
+        }
+
+        let activo = true;
+        const cargarCiudades = async () => {
+            try {
+                setCargandoUbicaciones(true);
+                const lista = await getCiudadesPorDepartamento(idDepartamento);
+                if (!activo) return;
+                setCiudades(lista);
+                const primeraCiudadId =
+                    lista.length > 0
+                        ? String(lista[0].Id_Ciudad ?? lista[0].id_ciudad)
+                        : "";
+                setIdCiudad(primeraCiudadId);
+            } catch (err) {
+                if (activo) {
+                    setErrorLocal(err?.message || "Error al cargar ciudades.");
+                }
+            } finally {
+                if (activo) setCargandoUbicaciones(false);
+            }
+        };
+
+        cargarCiudades();
+        return () => {
+            activo = false;
+        };
+    }, [esDomicilio, idDepartamento]);
+
     const calculosCarrito = carrito.reduce(
         (acc, item) => {
             const cant = Number(item.cantidad || 0);
@@ -163,8 +320,6 @@ export default function CarritoSidebar({
                     : pctOferta > 0
                     ? redondear((bruto * pctOferta) / 100)
                     : 0;
-
-            const trasOferta = redondear(Math.max(0, bruto - descOferta));
 
             const desc3ra =
                 item.descuento_tercera_edad_unitario !== undefined
@@ -239,7 +394,9 @@ export default function CarritoSidebar({
             throw new Error("Ingresa el nombre del titular de la tarjeta.");
         }
         if (!/^\d{4}$/.test(finalTarjeta)) {
-            throw new Error("Ingresa el número de tarjeta o al menos sus últimos 4 dígitos.");
+            throw new Error(
+                "Ingresa el número de tarjeta o al menos sus últimos 4 dígitos."
+            );
         }
         if (!Number.isInteger(mesNum) || mesNum < 1 || mesNum > 12) {
             throw new Error("El mes de vencimiento debe estar entre 1 y 12.");
@@ -282,8 +439,16 @@ export default function CarritoSidebar({
                 setErrorLocal("Ingresa el nombre de quien recibe el pedido.");
                 return;
             }
-            if (!direccionTexto.trim()) {
-                setErrorLocal("Ingresa la colonia, calle y referencia para la entrega.");
+            if (!idPais || !idDepartamento || !idCiudad) {
+                setErrorLocal("Selecciona país, departamento y ciudad para el envío.");
+                return;
+            }
+            if (!colonia.trim()) {
+                setErrorLocal("Ingresa la colonia o zona de entrega.");
+                return;
+            }
+            if (!referencia.trim()) {
+                setErrorLocal("Ingresa una referencia para ubicar la entrega.");
                 return;
             }
         }
@@ -295,6 +460,7 @@ export default function CarritoSidebar({
                 metodoPago,
                 idTarjeta,
                 idCliente: idClienteParaTarjeta,
+                idPersona: idPersonaActiva || null,
                 subtotalExento,
                 subtotalGravado15,
                 subtotalGravado18,
@@ -307,9 +473,14 @@ export default function CarritoSidebar({
                 totalPagar,
                 domicilio: esDomicilio
                     ? {
-                          nombre_destinatario: destinatario.trim(),
-                          direccion_texto: direccionTexto.trim(),
-                          id_direccion: Number(idDireccionExistente) || 1,
+                          nombre_destinatario: destinatario.trim().slice(0, 50),
+                          Id_Pais: Number(idPais),
+                          Id_Departamento: Number(idDepartamento),
+                          Id_Ciudad: Number(idCiudad),
+                          colonia: colonia.trim(),
+                          calle: calle.trim() || null,
+                          referencia: referencia.trim(),
+                          estado: 1,
                           tarifa: TARIFA_ENVIO
                       }
                     : null
@@ -317,7 +488,9 @@ export default function CarritoSidebar({
 
             setEsDomicilio(false);
             setDestinatario("");
-            setDireccionTexto("");
+            setColonia("");
+            setCalle("");
+            setReferencia("");
             setTarjetaForm({
                 nombre_titular: "",
                 numero_tarjeta: "",
@@ -419,12 +592,93 @@ export default function CarritoSidebar({
                                             onChange={(e) => setDestinatario(e.target.value)}
                                             maxLength={50}
                                         />
+
+                                        {cargandoUbicaciones && (
+                                            <p className="pos-info">Cargando ubicaciones...</p>
+                                        )}
+
+                                        <label>
+                                            País:
+                                            <select
+                                                value={idPais}
+                                                onChange={(e) => setIdPais(e.target.value)}
+                                            >
+                                                <option value="">Selecciona un país</option>
+                                                {paises.map((p) => {
+                                                    const idP = p.Id_Pais ?? p.id_pais;
+                                                    return (
+                                                        <option key={idP} value={String(idP)}>
+                                                            {p.nombre}
+                                                        </option>
+                                                    );
+                                                })}
+                                            </select>
+                                        </label>
+
+                                        <label>
+                                            Departamento:
+                                            <select
+                                                value={idDepartamento}
+                                                onChange={(e) => setIdDepartamento(e.target.value)}
+                                                disabled={!idPais}
+                                            >
+                                                <option value="">Selecciona un departamento</option>
+                                                {departamentos.map((d) => {
+                                                    const idD =
+                                                        d.Id_Departamento ?? d.id_departamento;
+                                                    return (
+                                                        <option key={idD} value={String(idD)}>
+                                                            {d.nombre}
+                                                        </option>
+                                                    );
+                                                })}
+                                            </select>
+                                        </label>
+
+                                        <label>
+                                            Ciudad:
+                                            <select
+                                                value={idCiudad}
+                                                onChange={(e) => setIdCiudad(e.target.value)}
+                                                disabled={!idDepartamento}
+                                            >
+                                                <option value="">Selecciona una ciudad</option>
+                                                {ciudades.map((c) => {
+                                                    const idC = c.Id_Ciudad ?? c.id_ciudad;
+                                                    return (
+                                                        <option key={idC} value={String(idC)}>
+                                                            {c.nombre}
+                                                        </option>
+                                                    );
+                                                })}
+                                            </select>
+                                        </label>
+
                                         <input
                                             type="text"
                                             className="input-direccion"
-                                            placeholder="Colonia, calle y referencia..."
-                                            value={direccionTexto}
-                                            onChange={(e) => setDireccionTexto(e.target.value)}
+                                            placeholder="Colonia o barrio..."
+                                            value={colonia}
+                                            onChange={(e) => setColonia(e.target.value)}
+                                            maxLength={100}
+                                        />
+
+                                        <input
+                                            type="text"
+                                            className="input-direccion"
+                                            placeholder="Calle o avenida (opcional)..."
+                                            value={calle}
+                                            onChange={(e) => setCalle(e.target.value)}
+                                            maxLength={100}
+                                        />
+
+                                        <input
+                                            type="text"
+                                            className="input-direccion"
+                                            placeholder="Referencia (ej. portón negro, frente a...)..."
+                                            value={referencia}
+                                            onChange={(e) => setReferencia(e.target.value)}
+                                            maxLength={200}
                                         />
                                     </>
                                 )}
@@ -460,7 +714,8 @@ export default function CarritoSidebar({
                                                         const idT = t.Id_Tarjeta ?? t.id_tarjeta;
                                                         return (
                                                             <option key={idT} value={String(idT)}>
-                                                                {t.marca} •••• {t.final_tarjeta} ({formatearMes(t.mes)}/{t.anio})
+                                                                {t.marca} •••• {t.final_tarjeta} (
+                                                                {formatearMes(t.mes)}/{t.anio})
                                                             </option>
                                                         );
                                                     })}

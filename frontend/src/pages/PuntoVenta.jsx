@@ -13,7 +13,7 @@ import { crearTarjeta, getTarjetasPorCliente } from "../services/tarjetasService
 import TicketFacturas from "./TicketFactura";
 import "./PuntoVenta.css";
 
-const ID_CLIENTE_CONSUMIDOR_FINAL = 25;
+const ID_CLIENTE_CONSUMIDOR_FINAL = 1;
 
 const normalizarTexto = (nombre = "") =>
     String(nombre)
