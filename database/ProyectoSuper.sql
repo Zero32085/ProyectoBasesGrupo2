@@ -1,4 +1,4 @@
--- Active: 1795662717894@@127.0.0.1@5432@ProyectoSuper
+-- Active: 1795662717894@@127.0.0.1@5432@Proyecto
 --Proyecto Sistema de Supermercado
 
 
@@ -307,9 +307,3 @@ CREATE TABLE Pedido_A_Domicilio (
     estado_entrega INT NOT NULL
 );
 
-CREATE TABLE ProductosOfertas (
-    Id_ProductosOfertas SERIAL PRIMARY KEY,
-    Id_Productos INT NOT NULL REFERENCES Productos(Id_Producto),
-    Id_Oferta INT NOT NULL REFERENCES Ofertas(Id_Oferta),
-    UNIQUE (Id_Productos, Id_Oferta)
-);

@@ -20,7 +20,12 @@ def crear_producto_oferta(db: Session, data: ProductoOfertaCreate) -> ProductoOf
     if not db.get(Producto, data.Id_Productos):
         return None
     
-    if not db.get(Oferta, data.Id_Oferta):
+    oferta = db.get(Oferta, data.Id_Oferta)
+
+    if not oferta:
+        return None
+
+    if oferta.estado == 0 and data.estado == 1:
         return None
     
     if get_producto_oferta_existente(db, data.Id_Productos, data.Id_Oferta):
@@ -45,8 +50,14 @@ def actualizar_producto_oferta(db: Session, id: int, data: ProductoOfertaUpdate)
     if not db.get(Producto, data.Id_Productos):
         return None
     
-    if not db.get(Oferta, data.Id_Oferta):
+    oferta = db.get(Oferta, data.Id_Oferta)
+
+    if not oferta:
         return None
+
+    if oferta.estado == 0 and data.estado == 1:
+        return None
+    
     producto_oferta_existente = get_producto_oferta_existente(db, data.Id_Productos, data.Id_Oferta)
 
     if (producto_oferta_existente and producto_oferta_existente.Id_ProductosOfertas != id):
