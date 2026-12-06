@@ -102,7 +102,6 @@ def obtener_porcentaje_oferta_activa(db: Session, id_producto: int) -> Decimal:
 
 def calcular_edad(fecha_nacimiento):
     hoy = date.today()
-
     return (
         hoy.year
         - fecha_nacimiento.year
@@ -116,7 +115,6 @@ def calcular_edad(fecha_nacimiento):
 def generar_numero_factura(autorizacion):
     inicial = autorizacion.rango_inicial
     final = autorizacion.rango_final
-
     prefijo = inicial[:-8]
     correlativo_final = int(final[-8:])
     correlativo = autorizacion.correlativo_actual
@@ -160,17 +158,21 @@ def registrar_factura(db: Session, data: FacturaCreate):
                 detail="La autorización no corresponde a esta sucursal."
             )
 
-        empleado = (
-            db.query(Empleado)
-            .filter(Empleado.codigo_empleado == "WEB001")
-            .first()
-        )
-
-        if not empleado:
-            empleado = db.query(Empleado).filter(
-                Empleado.Id_Empleado == data.Id_Empleado,
-                Empleado.Id_Sucursal == data.Id_Sucursal
-            ).first()
+        if data.Id_Empleado:
+            empleado = (
+                db.query(Empleado)
+                .filter(
+                    Empleado.Id_Empleado == data.Id_Empleado,
+                    Empleado.Id_Sucursal == data.Id_Sucursal,
+                )
+                .first()
+            )
+        else:
+            empleado = (
+                db.query(Empleado)
+                .filter(Empleado.codigo_empleado == "WEB001")
+                .first()
+            )
 
         if not empleado:
             raise HTTPException(
@@ -198,13 +200,11 @@ def registrar_factura(db: Session, data: FacturaCreate):
                     detail="No puedes registrar la venta porque no tienes una sesión de caja abierta en esta sucursal."
                 )
 
-        cliente = None
         if data.Id_Cliente:
             cliente = db.query(Cliente).filter(
                 Cliente.Id_Cliente == data.Id_Cliente
             ).first()
-
-        if not cliente:
+        else:
             cliente = (
                 db.query(Cliente)
                 .filter(Cliente.razon_social == "Consumidor Final")
@@ -256,7 +256,6 @@ def registrar_factura(db: Session, data: FacturaCreate):
             bruto = dinero(precio * cantidad)
 
             pct_oferta = obtener_porcentaje_oferta_activa(db, producto.Id_Producto)
-
             descuento_oferta = (
                 dinero(bruto * pct_oferta / CIEN)
                 if pct_oferta > Decimal("0")
@@ -284,7 +283,6 @@ def registrar_factura(db: Session, data: FacturaCreate):
             descuento_linea = dinero(descuento_oferta + descuento_tercera_edad)
             base = dinero(tras_oferta - descuento_tercera_edad)
             porcentaje = Decimal(str(producto.porcentaje_isv))
-
             impuesto = dinero(base * porcentaje / CIEN)
 
             if porcentaje == 0:
@@ -322,7 +320,6 @@ def registrar_factura(db: Session, data: FacturaCreate):
             )
 
         impuesto_total = dinero(isv_15 + isv_18)
-
         total_pagar = dinero(
             subtotal_exento
             + subtotal_gravado_15
@@ -395,14 +392,11 @@ def registrar_factura(db: Session, data: FacturaCreate):
                 )
 
             restante = cantidad
-
             for inventario in inventarios:
                 if restante <= 0:
                     break
-
                 existencia = Decimal(str(inventario.stock_actual))
                 descontar = min(existencia, restante)
-
                 inventario.stock_actual = existencia - descontar
                 restante -= descontar
 
@@ -434,12 +428,7 @@ def registrar_factura(db: Session, data: FacturaCreate):
         db.flush()
 
         for detalle in detalles_preparados:
-            db.add(
-                DetalleFactura(
-                    Id_Factura=factura.Id_Factura,
-                    **detalle
-                )
-            )
+            db.add(DetalleFactura(Id_Factura=factura.Id_Factura, **detalle))
 
         for pago in data.pagos:
             db.add(
@@ -453,10 +442,8 @@ def registrar_factura(db: Session, data: FacturaCreate):
             )
 
         autorizacion.correlativo_actual += 1
-
         db.commit()
         db.refresh(factura)
-
         return factura
 
     except Exception:
