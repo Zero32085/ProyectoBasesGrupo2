@@ -218,7 +218,6 @@ export default function Ofertas(){
                                 name="fecha_fin"
                                 value={formulario.fecha_fin}
                                 onChange={cambiarCampo}
-                                min={formulario.fecha_inicio}
                                 required
                             />
                         </div>

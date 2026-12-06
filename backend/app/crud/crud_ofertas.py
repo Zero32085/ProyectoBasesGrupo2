@@ -35,6 +35,8 @@ def crear_oferta(db:Session, data: OfertaCreate) -> Oferta | None:
     if get_ofertas_nombre(db, data.nombre):
         return None
     
+    
+    
     nueva_oferta = Oferta(
         nombre=data.nombre,
         descripcion=data.descripcion,

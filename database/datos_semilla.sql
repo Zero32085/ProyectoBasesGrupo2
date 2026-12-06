@@ -1,4 +1,4 @@
--- Active: 1795662717894@@127.0.0.1@5432@ProyectoSuper
+-- Active: 1795662717894@@127.0.0.1@5432@Proyecto
 INSERT INTO Personas 
 (   dni,
     primer_nombre,
@@ -29,7 +29,7 @@ values('0801199901234','Carlos','Alberto','Martinez','Lopez','carlos.martinez@gm
 ('0501199717890','Oscar','David','Flores','Benitez','oscar.flores@gmail.com','0sc4r%', '1997-03-25','96551423'),
 ('0801200418901','Natalia','Beatriz','Garcia','Figueroa','natalia.garcia@gmail.com','N4t4l1@', '2004-03-27','89751278'),
 ('0601199619012','Roberto','Andres','Paz','Medina','roberto.paz@gmail.com','r0b3rtO', '1996-11-13','96130619'),
-('0801200220123','Andrea','Carolina','Lopez','Rivera','andrea.lopez@gmail.com','4ndr3@', '2002-07-08','98237059'),
+('0801200220123','Andrea','Carolina','Lopez','Rivera','andrea.lopez@gmail.com','4ndr3@', '2002-07-08','98237059');
 
 
 INSERT INTO Paises(
@@ -80,8 +80,6 @@ INSERT INTO Departamentos (
 (1,'Santa Barbara'),
 (1,'Colon'),
 (1,'Islas de la Bahia')
-
-select * from Ciudades
 
 INSERT INTO Ciudades(
     Id_Departamento,
