@@ -4,6 +4,7 @@
 
 --CREACION DE TABLAS
 
+
 CREATE TABLE Paises (
     Id_Pais SERIAL PRIMARY KEY,
     nombre VARCHAR(50) NOT NULL,

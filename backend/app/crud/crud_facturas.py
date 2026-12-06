@@ -252,6 +252,7 @@ def registrar_factura(db: Session, data: FacturaCreate):
             bruto = dinero(precio * cantidad)
 
             pct_oferta = obtener_porcentaje_oferta_activa(db, producto.Id_Producto)
+
             descuento_oferta = (
                 dinero(bruto * pct_oferta / CIEN)
                 if pct_oferta > Decimal("0")
