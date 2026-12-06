@@ -176,12 +176,20 @@ export default function Clientes(){
                 + Nuevo cliente
             </button>
 
-            {error && (
+            {error && !mostrarFormulario &&(
                 <p className="admin-error">{error}</p>
             )}
 
             {mostrarFormulario && (
-                <form className="admin-formulario" onSubmit={guardarCliente}>
+                    <div className="admin-modal" onClick={() => {
+                        setMostrarFormulario(false);
+                        setError("");
+                    }}>
+                        <form
+                            className="admin-formulario"
+                            onSubmit={guardarCliente}
+                            onClick={e => e.stopPropagation()}
+                        >
                     <h3>{idCliente === null ? "Nuevo cliente" : "Editar cliente"}</h3>
 
                     <label>Primer nombre</label>
@@ -306,6 +314,10 @@ export default function Clientes(){
                             </select>
                         </>
                     )}
+                    
+                    {error && (
+                        <p className="admin-error">{error}</p>
+                    )}
 
                     <div className="admin-formulario-botones">
                         <button type="submit" className="admin-btn-nuevo">
@@ -324,6 +336,7 @@ export default function Clientes(){
                         </button>
                     </div>
                 </form>
+                </div>
             )}
 
             <table className="admin-tabla">
@@ -358,7 +371,9 @@ export default function Clientes(){
                                     Editar
                                 </button>
                                 <button
-                                    className="admin-btn-cancelar"
+                                    className={c.estado === 1
+                                        ? "admin-btn-eliminar"
+                                        : "admin-btn-nuevo"}
                                     onClick={() => cambiarEstado(c)}
                                 >
                                     {c.estado === 1 ? "Desactivar" : "Reactivar"}

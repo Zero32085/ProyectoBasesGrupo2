@@ -182,12 +182,20 @@ export default function Empleados(){
                 + Nuevo empleado
             </button>
 
-            {error && (
+            {error && !mostrarFormulario &&(
                 <p className="admin-error">{error}</p>
             )}
 
             {mostrarFormulario && (
-                <form className="admin-formulario" onSubmit={guardarEmpleado}>
+                    <div className="admin-modal" onClick={() => {
+                        setMostrarFormulario(false);
+                        setError("");
+                    }}>
+                        <form
+                            className="admin-formulario"
+                            onSubmit={guardarEmpleado}
+                            onClick={e => e.stopPropagation()}
+                        >
                     <h3>{idEmpleado === null ? "Nuevo empleado" : "Editar empleado"}</h3>
 
                     <label>Código de empleado</label>
@@ -351,6 +359,10 @@ export default function Empleados(){
                             </select>
                         </>
                     )}
+                    
+                    {error && (
+                        <p className="admin-error">{error}</p>
+                    )}
 
                     <div className="admin-formulario-botones">
                         <button type="submit" className="admin-btn-nuevo">
@@ -369,6 +381,7 @@ export default function Empleados(){
                         </button>
                     </div>
                 </form>
+                </div>
             )}
 
             <table className="admin-tabla">
@@ -403,7 +416,7 @@ export default function Empleados(){
                                     Editar
                                 </button>
                                 <button
-                                    className="admin-btn-cancelar"
+                                    className={e.estado === 1 ? "admin-btn-eliminar" : "admin-btn-nuevo"}
                                     onClick={() => cambiarEstado(e)}
                                 >
                                     {e.estado === 1 ? "Desactivar" : "Reactivar"}
