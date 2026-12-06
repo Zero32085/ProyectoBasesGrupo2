@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
 import { getFacturas, getFacturaPorId } from "../services/facturasService";
+import { getSucursales } from "../services/sucursalesService";
 import "./styles/TicketFactura.css";
+
+function obtenerIdSucursal(obj) {
+    return obj?.id_sucursal ?? obj?.Id_Sucursal ?? null;
+}
 
 function formatoLempiras(valor) {
     const numero = Number(valor || 0);
@@ -27,6 +32,29 @@ export default function TicketFacturas({ idFacturaInicial = null, onVolverPos = 
     const [factura, setFactura] = useState(null);
     const [cargando, setCargando] = useState(false);
     const [error, setError] = useState("");
+    const [sucursales, setSucursales] = useState([]);
+
+    useEffect(() => {
+        let activo = true;
+
+        async function cargarSucursales() {
+            try {
+                const data = await getSucursales();
+                if (activo) {
+                    setSucursales(Array.isArray(data) ? data : []);
+                }
+            } catch {
+                if (activo) {
+                    setSucursales([]);
+                }
+            }
+        }
+
+        cargarSucursales();
+        return () => {
+            activo = false;
+        };
+    }, []);
 
     useEffect(() => {
         let activo = true;
@@ -86,6 +114,34 @@ export default function TicketFacturas({ idFacturaInicial = null, onVolverPos = 
         };
     }, [facturaSeleccionadaId]);
 
+    const idSucursalFactura = obtenerIdSucursal(factura);
+    const sucursalFactura =
+        idSucursalFactura !== null
+            ? sucursales.find(
+                  (s) => String(obtenerIdSucursal(s)) === String(idSucursalFactura)
+              )
+            : null;
+
+    const nombreSucursal =
+        sucursalFactura?.nombre ??
+        sucursalFactura?.nombre_sucursal ??
+        factura?.nombre_sucursal ??
+        "Sucursal no disponible";
+
+    const telefonoSucursal =
+        factura?.telefono_sucursal ?? sucursalFactura?.telefono ?? "";
+
+    const itemsFactura = factura?.items || [];
+    const totalDescOferta = itemsFactura.reduce(
+        (acc, item) => acc + Number(item.descuento_oferta || 0),
+        0
+    );
+    const totalDesc3ra = itemsFactura.reduce(
+        (acc, item) => acc + Number(item.descuento_tercera_edad || 0),
+        0
+    );
+    const descuentoTotalNum = Number(factura?.descuento_total || 0);
+
     return (
         <div className="ticket-page">
             <div className="ticket-controles no-print">
@@ -126,9 +182,9 @@ export default function TicketFacturas({ idFacturaInicial = null, onVolverPos = 
             {factura && !cargando && (
                 <article className="ticket-sar">
                     <header className="ticket-encabezado">
-                        <h3>{factura.nombre_sucursal}</h3>
-                        {factura.telefono_sucursal && (
-                            <p>Tel: {factura.telefono_sucursal}</p>
+                        <h3>{nombreSucursal}</h3>
+                        {telefonoSucursal && (
+                            <p>Tel: {telefonoSucursal}</p>
                         )}
                         <p>
                             <strong>Factura N°:</strong> {factura.numero_factura}
@@ -144,7 +200,7 @@ export default function TicketFacturas({ idFacturaInicial = null, onVolverPos = 
                             {factura.rango_final}
                         </p>
                         <p>
-                            <strong>Fecha Límite Emisión:</strong> {factura.fecha_limite_emision}
+                            <strong>Fecha Límite Emisión:</strong> {formatearFecha(factura.fecha_limite_emision)}
                         </p>
                     </header>
 
@@ -179,15 +235,32 @@ export default function TicketFacturas({ idFacturaInicial = null, onVolverPos = 
                             </tr>
                         </thead>
                         <tbody>
-                            {(factura.items || []).map((item) => (
-                                <tr key={item.id_detalle}>
-                                    <td>{item.producto_nombre}</td>
-                                    <td>{Number(item.cantidad)}</td>
-                                    <td>{formatoLempiras(item.precio_unitario)}</td>
-                                    <td>{formatoLempiras(item.descuento_linea)}</td>
-                                    <td>{formatoLempiras(item.subtotal_linea)}</td>
-                                </tr>
-                            ))}
+                            {itemsFactura.map((item) => {
+                                const descOferta = Number(item.descuento_oferta || 0);
+                                const descLinea = Number(item.descuento_linea || 0);
+
+                                return (
+                                    <tr key={item.id_detalle}>
+                                        <td className="celda-producto">
+                                            <div className="producto-titulo">{item.producto_nombre}</div>
+                                            {descOferta > 0 && (
+                                                <span className="detalle-desc">
+                                                    Descuento: -{formatoLempiras(descOferta)}
+                                                </span>
+                                            )}
+                                            {descLinea > 0 && (
+                                                <span className="detalle-desc detalle-desc-total">
+                                                    Descuento aplicado: -{formatoLempiras(descLinea)}
+                                                </span>
+                                            )}
+                                        </td>
+                                        <td className="celda-numero">{Number(item.cantidad)}</td>
+                                        <td className="celda-numero">{formatoLempiras(item.precio_unitario)}</td>
+                                        <td className="celda-numero">{formatoLempiras(descLinea)}</td>
+                                        <td className="celda-numero">{formatoLempiras(item.subtotal_linea)}</td>
+                                    </tr>
+                                );
+                            })}
                         </tbody>
                     </table>
 
@@ -214,9 +287,21 @@ export default function TicketFacturas({ idFacturaInicial = null, onVolverPos = 
                             <span>ISV 18%:</span>
                             <span>{formatoLempiras(factura.isv_18)}</span>
                         </div>
+                        {totalDescOferta > 0 && (
+                            <div className="fila-total">
+                                <span>Descuento por oferta:</span>
+                                <span>-{formatoLempiras(totalDescOferta)}</span>
+                            </div>
+                        )}
+                        {totalDesc3ra > 0 && (
+                            <div className="fila-total">
+                                <span>Descuento 3ra edad (25%):</span>
+                                <span>-{formatoLempiras(totalDesc3ra)}</span>
+                            </div>
+                        )}
                         <div className="fila-total">
-                            <span>Descuento 3ra Edad:</span>
-                            <span>-{formatoLempiras(factura.descuento_total)}</span>
+                            <span>Total descuentos:</span>
+                            <span>-{formatoLempiras(descuentoTotalNum)}</span>
                         </div>
                         <div className="fila-total total-final">
                             <strong>TOTAL A PAGAR:</strong>

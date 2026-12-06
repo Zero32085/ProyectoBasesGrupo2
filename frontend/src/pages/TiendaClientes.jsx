@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
-import { getProductos } from "../services/productosService";
+import { getVistaProductos } from "../services/productosService";
 import { getCategorias } from "../services/categoriasService";
 import { getInventarios } from "../services/inventarioService";
 import { getSucursales } from "../services/sucursalesService";
+import { getVistaProductosOfertas } from "../services/productoOfertaService";
 import { getAutorizacionSAR, registrarFactura } from "../services/facturaService";
 import { registrarPedidoDomicilio } from "../services/domicilioService";
+import { getClientes } from "../services/clientesService";
 import ProductoCard from "../components/ProductoCard";
 import CarritoSidebar from "../components/CarritoSidebar";
 import NavBar from "../components/NavBar";
@@ -17,6 +19,134 @@ import SelectorSucursales from "../components/SelectorSucursales";
 
 const STORAGE_CARRITO_KEY = "valora_tienda_carrito";
 const STORAGE_SUCURSAL_KEY = "valora_tienda_sucursal";
+
+const normalizarTexto = (nombre = "") =>
+    String(nombre)
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+
+const redondear = (valor) => Number(Number(valor || 0).toFixed(2));
+
+const normalizarPorcentajeOferta = (valor) => {
+    const num = Number(valor ?? 0);
+    if (!Number.isFinite(num) || num <= 0) return 0;
+    return num <= 1 ? num * 100 : num;
+};
+
+const estaActivo = (estado) =>
+    estado === 1 ||
+    estado === true ||
+    normalizarTexto(estado) === "activo";
+
+const calcularEdadDesdeFecha = (fechaStr) => {
+    if (!fechaStr) return null;
+    const fecha = new Date(`${String(fechaStr).slice(0, 10)}T00:00:00`);
+    if (Number.isNaN(fecha.getTime())) return null;
+    const hoy = new Date();
+    let edad = hoy.getFullYear() - fecha.getFullYear();
+    const mesDiff = hoy.getMonth() - fecha.getMonth();
+    if (mesDiff < 0 || (mesDiff === 0 && hoy.getDate() < fecha.getDate())) {
+        edad -= 1;
+    }
+    return edad;
+};
+
+function obtenerValorCandidatoUsuario(usuario, claves = []) {
+    if (!usuario || typeof usuario !== "object") return undefined;
+    const fuentes = [
+        usuario,
+        usuario.cliente,
+        usuario.persona,
+        usuario.usuario,
+        usuario.datos
+    ].filter((f) => f && typeof f === "object");
+
+    for (const fuente of fuentes) {
+        for (const clave of claves) {
+            if (
+                fuente[clave] !== undefined &&
+                fuente[clave] !== null &&
+                fuente[clave] !== ""
+            ) {
+                return fuente[clave];
+            }
+        }
+    }
+    return undefined;
+}
+
+function resolverEsTerceraEdad(usuario) {
+    const bandera = obtenerValorCandidatoUsuario(usuario, [
+        "es_tercera_edad",
+        "tercera_edad",
+        "esTerceraEdad"
+    ]);
+    if (
+        bandera === true ||
+        bandera === 1 ||
+        String(bandera).toLowerCase() === "true"
+    ) {
+        return true;
+    }
+
+    const edadDirecta = obtenerValorCandidatoUsuario(usuario, ["edad", "Edad"]);
+    if (edadDirecta !== undefined && edadDirecta !== null && edadDirecta !== "") {
+        const numEdad = Number(edadDirecta);
+        if (Number.isFinite(numEdad) && numEdad >= 60) {
+            return true;
+        }
+    }
+
+    const fechaNac = obtenerValorCandidatoUsuario(usuario, [
+        "fecha_nacimiento",
+        "Fecha_Nacimiento",
+        "fechaNacimiento"
+    ]);
+    const edadCalculada = calcularEdadDesdeFecha(fechaNac);
+    return typeof edadCalculada === "number" && edadCalculada >= 60;
+}
+
+function buscarClienteEnLista(lista, usuario) {
+    if (!Array.isArray(lista) || !usuario) return null;
+
+    const idBuscado = Number(
+        obtenerValorCandidatoUsuario(usuario, [
+            "Id_Cliente",
+            "id_cliente",
+            "Id_Cliente_Web",
+            "id_cliente_web"
+        ]) ?? 0
+    );
+    const correoBuscado = String(
+        obtenerValorCandidatoUsuario(usuario, ["correo", "email"]) || ""
+    )
+        .trim()
+        .toLowerCase();
+    const dniBuscado = String(
+        obtenerValorCandidatoUsuario(usuario, ["dni", "DNI"]) || ""
+    ).trim();
+
+    return (
+        lista.find((cli) => {
+            const idCli = Number(cli?.Id_Cliente ?? cli?.id_cliente ?? 0);
+            if (idBuscado > 0 && idCli === idBuscado) return true;
+            if (
+                correoBuscado &&
+                String(cli?.correo ?? cli?.email ?? "")
+                    .trim()
+                    .toLowerCase() === correoBuscado
+            ) {
+                return true;
+            }
+            if (dniBuscado && String(cli?.dni ?? "").trim() === dniBuscado) {
+                return true;
+            }
+            return false;
+        }) || null
+    );
+}
 
 function leerCarritoGuardado() {
     try {
@@ -50,6 +180,65 @@ function extraerIdAutorizacionSAR(data) {
     return id ? Number(id) : null;
 }
 
+function construirMapasOfertas(datosOfertas) {
+    const porcentajePorProducto = {};
+    const nombrePorProducto = {};
+
+    (Array.isArray(datosOfertas) ? datosOfertas : []).forEach((fila) => {
+        if (!estaActivo(fila?.estado)) return;
+
+        const idProd =
+            fila?.id_productos ??
+            fila?.Id_Productos ??
+            fila?.id_producto ??
+            fila?.Id_Producto;
+        const pct = normalizarPorcentajeOferta(fila?.porcentaje_descuento);
+
+        if (idProd == null || pct <= 0) return;
+
+        const actual = porcentajePorProducto[idProd] || 0;
+        if (pct > actual) {
+            porcentajePorProducto[idProd] = pct;
+            nombrePorProducto[idProd] = fila?.oferta || "Oferta activa";
+        }
+    });
+
+    return { porcentajePorProducto, nombrePorProducto };
+}
+
+function enriquecerProducto(productoBase, esTerceraEdad, categoriasAutorizadas) {
+    const precioBase = redondear(productoBase.precio ?? 0);
+    const pctOferta = normalizarPorcentajeOferta(productoBase.porcentaje_oferta ?? 0);
+    const descuentoOfertaUnitario =
+        pctOferta > 0 ? redondear((precioBase * pctOferta) / 100) : 0;
+    const precioOferta = redondear(Math.max(0, precioBase - descuentoOfertaUnitario));
+
+    const categoriaNorm = normalizarTexto(productoBase.categoria);
+    const aplicaTerceraEdad =
+        Boolean(esTerceraEdad) &&
+        Boolean(categoriaNorm) &&
+        categoriasAutorizadas.has(categoriaNorm);
+
+    const descuentoTerceraEdadUnitario = aplicaTerceraEdad
+        ? redondear(precioOferta * 0.25)
+        : 0;
+
+    const precioConDescuento = redondear(
+        Math.max(0, precioOferta - descuentoTerceraEdadUnitario)
+    );
+
+    return {
+        ...productoBase,
+        precio: precioBase,
+        porcentaje_oferta: pctOferta,
+        precio_oferta: precioOferta,
+        descuento_oferta_unitario: descuentoOfertaUnitario,
+        descuento_tercera_edad_unitario: descuentoTerceraEdadUnitario,
+        precio_con_descuento: precioConDescuento,
+        aplica_tercera_edad: aplicaTerceraEdad
+    };
+}
+
 export default function TiendaCliente({ usuarioActivo, onAbrirLogin, onCerrarSesion }) {
     const [productosBase, setProductosBase] = useState([]);
     const [inventarios, setInventarios] = useState([]);
@@ -58,6 +247,8 @@ export default function TiendaCliente({ usuarioActivo, onAbrirLogin, onCerrarSes
     const [categorias, setCategorias] = useState([
         { id_categoria: 0, nombre: "Todas" }
     ]);
+    const [categoriasAutorizadas, setCategoriasAutorizadas] = useState(() => new Set());
+    const [perfilClienteExtra, setPerfilClienteExtra] = useState(null);
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState(null);
     const [errorAutorizacionSar, setErrorAutorizacionSar] = useState("");
@@ -69,6 +260,70 @@ export default function TiendaCliente({ usuarioActivo, onAbrirLogin, onCerrarSes
     const [idFacturaComprada, setIdFacturaComprada] = useState(null);
 
     useEffect(() => {
+        if (!usuarioActivo || typeof getClientes !== "function") {
+            setPerfilClienteExtra(null);
+            return;
+        }
+
+        const yaTieneDatosEdad =
+            obtenerValorCandidatoUsuario(usuarioActivo, [
+                "es_tercera_edad",
+                "tercera_edad",
+                "esTerceraEdad",
+                "edad",
+                "Edad",
+                "fecha_nacimiento",
+                "Fecha_Nacimiento",
+                "fechaNacimiento"
+            ]) !== undefined;
+
+        if (yaTieneDatosEdad) {
+            return;
+        }
+
+        const filtroBusqueda = String(
+            obtenerValorCandidatoUsuario(usuarioActivo, [
+                "dni",
+                "DNI",
+                "correo",
+                "email",
+                "Id_Cliente",
+                "id_cliente"
+            ]) || ""
+        ).trim();
+
+        let activo = true;
+        const completarDatosCliente = async () => {
+            try {
+                const lista = await getClientes(filtroBusqueda).catch(() => []);
+                if (!activo) return;
+
+                let encontrado = buscarClienteEnLista(lista, usuarioActivo);
+                if (!encontrado && filtroBusqueda) {
+                    const todos = await getClientes("").catch(() => []);
+                    if (!activo) return;
+                    encontrado = buscarClienteEnLista(todos, usuarioActivo);
+                }
+
+                if (encontrado && typeof encontrado === "object") {
+                    setPerfilClienteExtra(encontrado);
+                }
+            } catch {}
+        };
+
+        completarDatosCliente();
+        return () => {
+            activo = false;
+        };
+    }, [usuarioActivo]);
+
+    const usuarioCombinado = perfilClienteExtra
+        ? { ...usuarioActivo, ...perfilClienteExtra }
+        : usuarioActivo;
+
+    const esTerceraEdadUsuario = resolverEsTerceraEdad(usuarioCombinado);
+
+    useEffect(() => {
         const cargarCatalogo = async () => {
             try {
                 setCargando(true);
@@ -78,12 +333,14 @@ export default function TiendaCliente({ usuarioActivo, onAbrirLogin, onCerrarSes
                     dataProductos,
                     dataCategorias,
                     dataInventarios,
-                    dataSucursales
+                    dataSucursales,
+                    dataOfertas
                 ] = await Promise.all([
-                    getProductos(),
-                    getCategorias(),
+                    getVistaProductos(),
+                    getCategorias().catch(() => []),
                     getInventarios(),
-                    getSucursales(true)
+                    getSucursales(true),
+                    getVistaProductosOfertas().catch(() => [])
                 ]);
 
                 const listaSucursales = Array.isArray(dataSucursales)
@@ -106,28 +363,83 @@ export default function TiendaCliente({ usuarioActivo, onAbrirLogin, onCerrarSes
 
                 setInventarios(Array.isArray(dataInventarios) ? dataInventarios : []);
 
+                const setCategoriasDinamico = new Set();
+                const categoriasActivas = (Array.isArray(dataCategorias) ? dataCategorias : [])
+                    .filter((cat) => {
+                        if (cat?.estado !== undefined && !estaActivo(cat.estado)) {
+                            return false;
+                        }
+                        const nombreCat =
+                            cat?.nombre ?? cat?.Nombre ?? cat?.descripcion ?? "";
+                        const norm = normalizarTexto(nombreCat);
+                        if (norm) {
+                            setCategoriasDinamico.add(norm);
+                        }
+                        return true;
+                    });
+
+                setCategoriasAutorizadas(setCategoriasDinamico);
+
+                const nombreCategoriaPorId = {};
+                categoriasActivas.forEach((cat) => {
+                    const idCat = cat.Id_Categoria ?? cat.id_categoria;
+                    if (idCat != null) {
+                        nombreCategoriaPorId[idCat] = cat.nombre ?? cat.Nombre ?? "";
+                    }
+                });
+
+                const { porcentajePorProducto, nombrePorProducto } =
+                    construirMapasOfertas(dataOfertas);
+
                 const productosAdaptados = (Array.isArray(dataProductos) ? dataProductos : [])
                     .filter((prod) => prod.estado !== false && prod.estado !== 0)
                     .map((prod) => {
-                        const idProd = prod.Id_Producto ?? prod.id_producto;
-                        return {
-                            id_producto: idProd,
-                            id_categoria: prod.Id_Categoria ?? prod.id_categoria,
-                            cod_barra: prod.cod_barra ?? "",
-                            nombre: prod.nombre ?? "",
-                            descripcion: prod.descripcion ?? "",
-                            precio: Number(prod.precio ?? 0),
-                            porcentaje_isv: Number(prod.porcentaje_isv ?? 0),
-                            imagen: prod.imagen || "🛒"
-                        };
+                        const idProd = prod.id_producto ?? prod.Id_Producto;
+                        const idCat = prod.id_categoria ?? prod.Id_Categoria;
+                        const pctOferta = porcentajePorProducto[idProd] || 0;
+
+                        return enriquecerProducto(
+                            {
+                                id_producto: idProd,
+                                id_categoria: idCat,
+                                categoria:
+                                    prod.categoria ||
+                                    prod.nombre_categoria ||
+                                    nombreCategoriaPorId[idCat] ||
+                                    "",
+                                cod_barra: prod.cod_barra ?? "",
+                                nombre: prod.nombre ?? "",
+                                descripcion: prod.descripcion ?? "",
+                                precio: Number(prod.precio ?? 0),
+                                porcentaje_oferta: pctOferta,
+                                nombre_oferta: nombrePorProducto[idProd] || "",
+                                porcentaje_isv: Number(prod.porcentaje_isv ?? 0),
+                                imagen: prod.imagen || "🛒"
+                            },
+                            esTerceraEdadUsuario,
+                            setCategoriasDinamico
+                        );
                     });
 
-                const categoriasAdaptadas = (Array.isArray(dataCategorias) ? dataCategorias : [])
-                    .filter((cat) => cat.estado !== false && cat.estado !== 0)
-                    .map((cat) => ({
-                        id_categoria: cat.Id_Categoria ?? cat.id_categoria,
-                        nombre: cat.nombre
-                    }));
+                setCarrito((prev) =>
+                    prev.map((item) => {
+                        const actualizado = productosAdaptados.find(
+                            (p) => String(p.id_producto) === String(item.id_producto)
+                        );
+                        return actualizado
+                            ? { ...item, ...actualizado, cantidad: item.cantidad }
+                            : enriquecerProducto(
+                                  item,
+                                  esTerceraEdadUsuario,
+                                  setCategoriasDinamico
+                              );
+                    })
+                );
+
+                const categoriasAdaptadas = categoriasActivas.map((cat) => ({
+                    id_categoria: cat.Id_Categoria ?? cat.id_categoria,
+                    nombre: cat.nombre ?? cat.Nombre
+                }));
 
                 setProductosBase(productosAdaptados);
                 setCategorias([
@@ -142,7 +454,7 @@ export default function TiendaCliente({ usuarioActivo, onAbrirLogin, onCerrarSes
         };
 
         cargarCatalogo();
-    }, []);
+    }, [esTerceraEdadUsuario]);
 
     useEffect(() => {
         try {
@@ -171,7 +483,9 @@ export default function TiendaCliente({ usuarioActivo, onAbrirLogin, onCerrarSes
                 );
             } catch {
                 if (!activo) return;
-                setErrorAutorizacionSar("No hay una autorización SAR vigente para esta sucursal.");
+                setErrorAutorizacionSar(
+                    "No hay una autorización SAR vigente para esta sucursal."
+                );
             }
         };
 
@@ -188,15 +502,19 @@ export default function TiendaCliente({ usuarioActivo, onAbrirLogin, onCerrarSes
                 (inv) =>
                     Number(inv.Id_Sucursal ?? inv.id_sucursal) ===
                         Number(idSucursalActiva) &&
-                    Number(inv.Id_Producto ?? inv.id_producto) ===
-                        Number(prod.id_producto)
+                    String(inv.Id_Producto ?? inv.id_producto) ===
+                        String(prod.id_producto)
             )
             .reduce((acc, inv) => acc + Number(inv.stock_actual ?? 0), 0);
 
-        return {
-            ...prod,
-            stock_actual: stockSucursal
-        };
+        return enriquecerProducto(
+            {
+                ...prod,
+                stock_actual: stockSucursal
+            },
+            esTerceraEdadUsuario,
+            categoriasAutorizadas
+        );
     });
 
     const handleCambiarSucursal = (nuevoId) => {
@@ -206,6 +524,7 @@ export default function TiendaCliente({ usuarioActivo, onAbrirLogin, onCerrarSes
 
     const handleCerrarSesionTienda = () => {
         setCarrito([]);
+        setPerfilClienteExtra(null);
         try {
             localStorage.removeItem(STORAGE_CARRITO_KEY);
         } catch {}
@@ -223,23 +542,30 @@ export default function TiendaCliente({ usuarioActivo, onAbrirLogin, onCerrarSes
 
     const agregarAlCarrito = (producto) => {
         setCarrito((prev) => {
+            const calculado = enriquecerProducto(
+                producto,
+                esTerceraEdadUsuario,
+                categoriasAutorizadas
+            );
             const existe = prev.find(
-                (item) => item.id_producto === producto.id_producto
+                (item) => String(item.id_producto) === String(calculado.id_producto)
             );
             const maxStock =
-                producto.stock_actual != null ? Number(producto.stock_actual) : Infinity;
+                calculado.stock_actual != null
+                    ? Number(calculado.stock_actual)
+                    : Infinity;
 
             if (maxStock <= 0) return prev;
 
             if (existe) {
                 if (existe.cantidad >= maxStock) return prev;
                 return prev.map((item) =>
-                    item.id_producto === producto.id_producto
-                        ? { ...item, cantidad: item.cantidad + 1 }
+                    String(item.id_producto) === String(calculado.id_producto)
+                        ? { ...item, ...calculado, cantidad: item.cantidad + 1 }
                         : item
                 );
             }
-            return [...prev, { ...producto, cantidad: 1 }];
+            return [...prev, { ...calculado, cantidad: 1 }];
         });
     };
 
@@ -247,7 +573,7 @@ export default function TiendaCliente({ usuarioActivo, onAbrirLogin, onCerrarSes
         setCarrito((prev) =>
             prev
                 .map((item) => {
-                    if (item.id_producto !== idProducto) return item;
+                    if (String(item.id_producto) !== String(idProducto)) return item;
                     const maxStock =
                         item.stock_actual != null ? Number(item.stock_actual) : Infinity;
                     const nuevaCantidad = item.cantidad + delta;
@@ -259,7 +585,9 @@ export default function TiendaCliente({ usuarioActivo, onAbrirLogin, onCerrarSes
     };
 
     const eliminarDelCarrito = (idProducto) => {
-        setCarrito((prev) => prev.filter((item) => item.id_producto !== idProducto));
+        setCarrito((prev) =>
+            prev.filter((item) => String(item.id_producto) !== String(idProducto))
+        );
     };
 
     const handleConfirmarCompra = async ({
@@ -271,8 +599,10 @@ export default function TiendaCliente({ usuarioActivo, onAbrirLogin, onCerrarSes
     }) => {
         const idClienteFinal = Number(
             idCliente ??
-                usuarioActivo?.Id_Cliente ??
-                usuarioActivo?.id_cliente ??
+                obtenerValorCandidatoUsuario(usuarioCombinado, [
+                    "Id_Cliente",
+                    "id_cliente"
+                ]) ??
                 0
         );
         if (!usuarioActivo && idClienteFinal <= 0) {
@@ -291,7 +621,9 @@ export default function TiendaCliente({ usuarioActivo, onAbrirLogin, onCerrarSes
             const idAutorizacion = extraerIdAutorizacionSAR(autorizacion);
 
             if (!idAutorizacion) {
-                throw new Error("No hay una autorización SAR vigente para esta sucursal.");
+                throw new Error(
+                    "No hay una autorización SAR vigente para esta sucursal."
+                );
             }
 
             const metodosPago = {
@@ -372,9 +704,9 @@ export default function TiendaCliente({ usuarioActivo, onAbrirLogin, onCerrarSes
             />
 
             {busqueda.trim() === "" && (
-              <div className="contenedor-publicidad">
-                  <Carrusel />
-              </div>
+                <div className="contenedor-publicidad">
+                    <Carrusel />
+                </div>
             )}
 
             <div className="tienda-contenido">
@@ -391,7 +723,6 @@ export default function TiendaCliente({ usuarioActivo, onAbrirLogin, onCerrarSes
                             idSucursalActiva={idSucursalActiva}
                             onSeleccionar={handleCambiarSucursal}
                         />
-
                     </div>
 
                     {cargando && <p>Cargando productos...</p>}
@@ -415,7 +746,7 @@ export default function TiendaCliente({ usuarioActivo, onAbrirLogin, onCerrarSes
                     onCambiarCantidad={cambiarCantidad}
                     onEliminar={eliminarDelCarrito}
                     onConfirmarCompra={handleConfirmarCompra}
-                    usuarioActivo={usuarioActivo}
+                    usuarioActivo={usuarioCombinado}
                     onAbrirLogin={onAbrirLogin}
                     procesandoCompra={procesandoCompra}
                     errorAutorizacionSar={errorAutorizacionSar}

@@ -1,4 +1,4 @@
--- Active: 1795662717894@@127.0.0.1@5432@ProyectoSuper
+-- Active: 1794772925326@@127.0.0.1@5432@ProyectoSuper
 
 
 ALTER TABLE Paises ALTER COLUMN moneda TYPE VARCHAR(100);
@@ -194,6 +194,13 @@ ON ta.id_tarjeta = pf.id_tarjeta
 WHERE f.id_factura = :id_factura
 LIMIT 1;
 
+--nombre: Alterar descuentos de facturas
+ALTER TABLE detalle_facturas
+    ADD COLUMN descuento_oferta NUMERIC(8, 2) NOT NULL DEFAULT 0.00,
+    ADD COLUMN descuento_tercera_edad NUMERIC(8, 2) NOT NULL DEFAULT 0.00,
+    ADD CONSTRAINT ck_detalle_fact_desc_oferta CHECK (descuento_oferta >= 0),
+    ADD CONSTRAINT ck_detalle_fact_desc_3ra_edad CHECK (descuento_tercera_edad >= 0);
+
 --nombre: Detalle_de_Factura
 SELECT
     df.id_detalle,
@@ -203,6 +210,8 @@ SELECT
     pro.porcentaje_isv,
     df.cantidad,
     df.precio_unitario,
+    df.descuento_oferta,
+    df.descuento_tercera_edad,
     df.descuento_linea,
     df.impuesto_linea,
     df.subtotal_linea

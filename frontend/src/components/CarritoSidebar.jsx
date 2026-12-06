@@ -3,6 +3,8 @@ import { crearTarjeta, getTarjetasPorCliente } from "../services/tarjetasService
 
 const TARIFA_ENVIO = 50.0;
 
+const redondear = (valor) => Number(Number(valor || 0).toFixed(2));
+
 const extraerUltimosCuatro = (valor = "") =>
     String(valor).replace(/\D/g, "").slice(-4);
 
@@ -55,6 +57,21 @@ function usuarioTieneSesionActiva(usuario, idCliente) {
             usuario.username ||
             usuario.token
     );
+}
+
+function obtenerPrecioUnitarioEfectivo(item) {
+    const precioBase = Number(item?.precio ?? 0);
+    if (item?.precio_con_descuento !== undefined && item?.precio_con_descuento !== null) {
+        return Number(item.precio_con_descuento);
+    }
+    if (item?.precio_oferta !== undefined && item?.precio_oferta !== null) {
+        return Number(item.precio_oferta);
+    }
+    const pctOferta = Number(item?.porcentaje_oferta ?? 0);
+    if (pctOferta > 0) {
+        return redondear(precioBase * (1 - pctOferta / 100));
+    }
+    return precioBase;
 }
 
 export default function CarritoSidebar({
@@ -133,18 +150,78 @@ export default function CarritoSidebar({
         };
     }, [tieneSesion, idClienteActivo]);
 
-    const subtotalExento = carrito
-        .filter((item) => Number(item.porcentaje_isv) === 0)
-        .reduce((acc, item) => acc + Number(item.precio) * Number(item.cantidad), 0);
+    const calculosCarrito = carrito.reduce(
+        (acc, item) => {
+            const cant = Number(item.cantidad || 0);
+            const precioBase = Number(item.precio || 0);
+            const bruto = redondear(precioBase * cant);
+            const pctOferta = Number(item.porcentaje_oferta || 0);
 
-    const subtotalGravado15 = carrito
-        .filter((item) => Number(item.porcentaje_isv) === 15)
-        .reduce((acc, item) => acc + Number(item.precio) * Number(item.cantidad), 0);
+            const descOferta =
+                item.descuento_oferta_unitario !== undefined
+                    ? redondear(Number(item.descuento_oferta_unitario) * cant)
+                    : pctOferta > 0
+                    ? redondear((bruto * pctOferta) / 100)
+                    : 0;
 
-    const isv15 = Number((subtotalGravado15 * 0.15).toFixed(2));
+            const trasOferta = redondear(Math.max(0, bruto - descOferta));
+
+            const desc3ra =
+                item.descuento_tercera_edad_unitario !== undefined
+                    ? redondear(Number(item.descuento_tercera_edad_unitario) * cant)
+                    : 0;
+
+            const baseFinal = redondear(
+                Math.max(0, obtenerPrecioUnitarioEfectivo(item) * cant)
+            );
+
+            const pctIsv = Number(item.porcentaje_isv || 0);
+            if (pctIsv === 0) {
+                acc.subtotalExento += baseFinal;
+            } else if (pctIsv === 18) {
+                acc.subtotalGravado18 += baseFinal;
+                acc.isv18 += redondear((baseFinal * 18) / 100);
+            } else {
+                acc.subtotalGravado15 += baseFinal;
+                acc.isv15 += redondear((baseFinal * pctIsv) / 100);
+            }
+
+            acc.descuentoOfertaTotal += descOferta;
+            acc.descuentoTerceraEdadTotal += desc3ra;
+
+            return acc;
+        },
+        {
+            subtotalExento: 0,
+            subtotalGravado15: 0,
+            subtotalGravado18: 0,
+            isv15: 0,
+            isv18: 0,
+            descuentoOfertaTotal: 0,
+            descuentoTerceraEdadTotal: 0
+        }
+    );
+
+    const subtotalExento = redondear(calculosCarrito.subtotalExento);
+    const subtotalGravado15 = redondear(calculosCarrito.subtotalGravado15);
+    const subtotalGravado18 = redondear(calculosCarrito.subtotalGravado18);
+    const isv15 = redondear(calculosCarrito.isv15);
+    const isv18 = redondear(calculosCarrito.isv18);
+    const descuentoOfertaTotal = redondear(calculosCarrito.descuentoOfertaTotal);
+    const descuentoTerceraEdadTotal = redondear(
+        calculosCarrito.descuentoTerceraEdadTotal
+    );
+    const totalDescuentos = redondear(
+        descuentoOfertaTotal + descuentoTerceraEdadTotal
+    );
     const costoEnvio = esDomicilio && carrito.length > 0 ? TARIFA_ENVIO : 0;
-    const totalPagar = Number(
-        (subtotalExento + subtotalGravado15 + isv15 + costoEnvio).toFixed(2)
+    const totalPagar = redondear(
+        subtotalExento +
+            subtotalGravado15 +
+            subtotalGravado18 +
+            isv15 +
+            isv18 +
+            costoEnvio
     );
 
     const resolverIdTarjeta = async () => {
@@ -220,7 +297,12 @@ export default function CarritoSidebar({
                 idCliente: idClienteParaTarjeta,
                 subtotalExento,
                 subtotalGravado15,
+                subtotalGravado18,
                 isv15,
+                isv18,
+                descuentoOfertaTotal,
+                descuentoTerceraEdadTotal,
+                totalDescuentos,
                 costoEnvio,
                 totalPagar,
                 domicilio: esDomicilio
@@ -259,38 +341,54 @@ export default function CarritoSidebar({
             ) : (
                 <form onSubmit={handleConfirmarPedido}>
                     <ul className="carrito-lista">
-                        {carrito.map((item) => (
-                            <li key={item.id_producto} className="carrito-item">
-                                <div className="item-datos">
-                                    <strong>{item.nombre}</strong>
-                                    <span>
-                                        L. {(Number(item.precio) * Number(item.cantidad)).toFixed(2)}
-                                    </span>
-                                </div>
-                                <div className="item-controles">
-                                    <button
-                                        type="button"
-                                        onClick={() => onCambiarCantidad(item.id_producto, -1)}
-                                    >
-                                        -
-                                    </button>
-                                    <span>{item.cantidad}</span>
-                                    <button
-                                        type="button"
-                                        onClick={() => onCambiarCantidad(item.id_producto, 1)}
-                                    >
-                                        +
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className="btn-del"
-                                        onClick={() => onEliminar(item.id_producto)}
-                                    >
-                                        ✕
-                                    </button>
-                                </div>
-                            </li>
-                        ))}
+                        {carrito.map((item) => {
+                            const cant = Number(item.cantidad || 0);
+                            const precioBase = Number(item.precio || 0);
+                            const precioUnitario = obtenerPrecioUnitarioEfectivo(item);
+                            const tieneDescuento = precioUnitario < precioBase;
+                            const subtotalItem = redondear(precioUnitario * cant);
+
+                            return (
+                                <li key={item.id_producto} className="carrito-item">
+                                    <div className="item-datos">
+                                        <strong>{item.nombre}</strong>
+                                        {tieneDescuento ? (
+                                            <>
+                                                <span>L. {subtotalItem.toFixed(2)}</span>
+                                                <small>
+                                                    L. {precioUnitario.toFixed(2)} c/u (antes L.{" "}
+                                                    {precioBase.toFixed(2)})
+                                                </small>
+                                            </>
+                                        ) : (
+                                            <span>L. {subtotalItem.toFixed(2)}</span>
+                                        )}
+                                    </div>
+                                    <div className="item-controles">
+                                        <button
+                                            type="button"
+                                            onClick={() => onCambiarCantidad(item.id_producto, -1)}
+                                        >
+                                            -
+                                        </button>
+                                        <span>{item.cantidad}</span>
+                                        <button
+                                            type="button"
+                                            onClick={() => onCambiarCantidad(item.id_producto, 1)}
+                                        >
+                                            +
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="btn-del"
+                                            onClick={() => onEliminar(item.id_producto)}
+                                        >
+                                            ✕
+                                        </button>
+                                    </div>
+                                </li>
+                            );
+                        })}
                     </ul>
 
                     {!tieneSesion ? (
@@ -472,10 +570,40 @@ export default function CarritoSidebar({
                             <span>Subtotal Gravado 15%:</span>
                             <span>L. {subtotalGravado15.toFixed(2)}</span>
                         </div>
+                        {subtotalGravado18 > 0 && (
+                            <div>
+                                <span>Subtotal Gravado 18%:</span>
+                                <span>L. {subtotalGravado18.toFixed(2)}</span>
+                            </div>
+                        )}
+                        {descuentoOfertaTotal > 0 && (
+                            <div>
+                                <span>Descuento por oferta:</span>
+                                <span>- L. {descuentoOfertaTotal.toFixed(2)}</span>
+                            </div>
+                        )}
+                        {descuentoTerceraEdadTotal > 0 && (
+                            <div>
+                                <span>Descuento 3ra edad (25%):</span>
+                                <span>- L. {descuentoTerceraEdadTotal.toFixed(2)}</span>
+                            </div>
+                        )}
+                        {totalDescuentos > 0 && (
+                            <div>
+                                <span>Total descuentos:</span>
+                                <span>- L. {totalDescuentos.toFixed(2)}</span>
+                            </div>
+                        )}
                         <div>
                             <span>ISV (15%):</span>
                             <span>L. {isv15.toFixed(2)}</span>
                         </div>
+                        {isv18 > 0 && (
+                            <div>
+                                <span>ISV (18%):</span>
+                                <span>L. {isv18.toFixed(2)}</span>
+                            </div>
+                        )}
                         {esDomicilio && (
                             <div>
                                 <span>Tarifa Envío:</span>

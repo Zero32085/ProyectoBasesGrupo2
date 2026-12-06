@@ -763,6 +763,8 @@ class DetalleFacturaOut(OutBase):
     Id_Producto: int
     cantidad: Decimal
     precio_unitario: Decimal
+    descuento_oferta: Decimal = Decimal("0.00")
+    descuento_tercera_edad: Decimal = Decimal("0.00")
     descuento_linea: Decimal
     impuesto_linea: Decimal
     subtotal_linea: Decimal

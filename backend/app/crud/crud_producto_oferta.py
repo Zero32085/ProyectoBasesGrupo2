@@ -21,7 +21,7 @@ def crear_producto_oferta(db: Session, data: ProductoOfertaCreate) -> ProductoOf
         return None
     
     if not db.get(Oferta, data.Id_Oferta):
-       return None
+        return None
     
     if get_producto_oferta_existente(db, data.Id_Productos, data.Id_Oferta):
         return None
